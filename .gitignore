@@ -8,3 +8,5 @@
 gradlew
 gradle
 *.validation-cache.json
+output/
+config.yaml
