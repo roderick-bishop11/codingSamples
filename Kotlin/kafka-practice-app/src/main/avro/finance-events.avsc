@@ -1,0 +1,17 @@
+{
+  "type": "record",
+  "name": "FinanceEvent",
+  "namespace": "co.newheights.kafka",
+  "doc": "Finance event payload published to the 'finance-events' topic.",
+  "fields": [
+    {"name": "eventType", "type": "string", "doc": "One of: FILING, OPEN, CLOSE, VOTE, ANNOUNCEMENT, ALERT, IPO"},
+    {"name": "timestamp", "type": "long", "doc": "Event timestamp in epoch milliseconds"},
+    {"name": "id", "type": "long", "doc": "Business identifier / order ID"},
+    {"name": "name", "type": "string", "doc": "Entity name (e.g. company name)"},
+    {"name": "ticker", "type": ["null", "string"], "default": null, "doc": "Stock ticker if applicable"},
+    {"name": "business_id", "type": "long", "doc": "Business identifier (required for all events)"},
+    {"name": "form_number", "type": ["null", "string"], "default": null, "doc": "Required for FILING events (e.g. 10Q, 10K); null otherwise"},
+    {"name": "price", "type": ["null", "double"], "default": null, "doc": "Required for OPEN/CLOSE/IPO events; null otherwise"},
+    {"name": "contents", "type": "string", "doc": "Free-form JSON blob (as a JSON string)"}
+  ]
+}
