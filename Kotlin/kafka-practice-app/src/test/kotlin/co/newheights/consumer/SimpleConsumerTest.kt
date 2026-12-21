@@ -1,0 +1,150 @@
+package co.newheights.consumer
+
+import co.newheights.captureLogs
+import co.newheights.generator.JsonGenerator
+import co.newheights.messages
+import com.fasterxml.jackson.databind.JsonNode
+import org.apache.kafka.clients.consumer.ConsumerRecord
+import org.apache.kafka.clients.consumer.MockConsumer
+import org.apache.kafka.clients.consumer.OffsetResetStrategy
+import org.apache.kafka.common.KafkaException
+import org.apache.kafka.common.TopicPartition
+import org.junit.jupiter.api.assertThrows
+import java.time.Duration
+import java.util.Properties
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class SimpleConsumerTest {
+
+    private fun validConfig() = Properties().apply {
+        setProperty("bootstrap.servers", "localhost:9092")
+        setProperty("topic.name", "some-topic")
+        setProperty("group.id", "some-group")
+        setProperty("key.deserializer", "org.apache.kafka.common.serialization.StringDeserializer")
+        setProperty("value.deserializer", "org.apache.kafka.common.serialization.StringDeserializer")
+        setProperty("auto.offset.reset", "latest")
+    }
+
+    private fun mockConsumer() = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
+
+    private fun toConsumerRecordsList(
+        payloads: List<JsonNode>,
+        topic: String = "some-topic",
+        partition: Int = 0,
+    ): List<ConsumerRecord<String, String>> =
+        payloads.mapIndexed { index, payload ->
+            ConsumerRecord(
+                topic,
+                partition,
+                index.toLong(),
+                payload.get("business_id").asText(),
+                payload.toString()
+            )
+
+        }
+
+
+    /**
+     * Queues records so they are returned by the next poll() on a MockConsumer.
+     * MockConsumer requires the record's partition to be assigned before addRecord().
+     */
+    private fun MockConsumer<String, String>.queueRecords(vararg records: ConsumerRecord<String, String>) {
+        val partitions = records.map { TopicPartition(it.topic(), it.partition()) }.toSet()
+        updateBeginningOffsets(
+            partitions.associateWith { partition ->
+                records
+                    .filter { it.topic() == partition.topic() && it.partition() == partition.partition() }
+                    .minOf { it.offset() }
+            }
+        )
+        schedulePollTask {
+            rebalance(partitions)
+            records.forEach { addRecord(it) }
+        }
+    }
+
+    @Test
+    fun happyPathTest(){
+        val config = validConfig()
+        val mockConsumer = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
+        val data = JsonGenerator().generateData(10)
+        val records = toConsumerRecordsList(data)
+        mockConsumer.queueRecords(*records.toTypedArray())
+        val testConsumer = SimpleConsumer(config) { mockConsumer }
+
+        val logs = captureLogs(SimpleConsumer::class.java.name){
+            testConsumer.runConsumer()
+        }
+
+        assertEquals(setOf("some-topic"), mockConsumer.subscription())
+        assertEquals(Duration.ofMillis(1000), mockConsumer.lastPollTimeout())
+        assertTrue(mockConsumer.closed())
+
+        val messages = logs.messages()
+        assertTrue ( messages.any { it == "Consuming 10 records." })
+
+    }
+
+
+    @Test
+    fun invalidTopicTest(){
+        val testConfig = validConfig().apply { setProperty("topic.name", "") }
+
+        val result = assertThrows<IllegalArgumentException> {
+            SimpleConsumer(testConfig)
+        }
+
+        assertEquals("Missing required configuration key: topic.name", result.message)
+    }
+
+
+    @Test
+    fun consumesZeroRecords(){
+        val testConfig = validConfig()
+        val mockConsumer = mockConsumer()
+        val simpleConsumer = SimpleConsumer(testConfig){mockConsumer}
+
+        simpleConsumer.runConsumer()
+
+
+        assertTrue{ mockConsumer.subscription() == setOf("some-topic") }
+        assertTrue{mockConsumer.lastPollTimeout() == Duration.ofMillis(1000) }
+        assertTrue{mockConsumer.closed()}
+
+    }
+
+
+    @Test
+    fun pollFailureStillClosesConsumer() {
+
+        val mockConsumer = mockConsumer()
+        mockConsumer.setPollException(KafkaException("Poll failed"))
+
+        val simpleConsumer = SimpleConsumer(validConfig()){ mockConsumer}
+
+        assertThrows<KafkaException> {simpleConsumer.runConsumer()  }
+
+        assertTrue { mockConsumer.closed() }
+    }
+
+    @Test
+    fun subscribeFailureStillClosesConsumer() {
+
+        val failingConsumer = object : MockConsumer<String, String>(OffsetResetStrategy.EARLIEST) {
+            override fun subscribe(topics: MutableCollection<String>) {
+                throw RuntimeException("subscribe failed")
+            }
+        }
+        val simpleConsumer = SimpleConsumer(validConfig()){failingConsumer}
+
+
+       val e =  assertThrows<Exception>{
+            simpleConsumer.runConsumer()
+        }
+
+        assertTrue { failingConsumer.closed()}
+        assertTrue{e.message == "subscribe failed" }
+    }
+}
