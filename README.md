@@ -23,10 +23,9 @@ Samples are separated in folders by language, but this readme captures **concept
     - gRPC
     - Websocket
 
-### Backend
-     - data transmission
-     - OOP
-     - Functional
+## Event-driven programming
+    - [Kafka-practice-app](https://github.com/roderick-bishop11/codingSamples/tree/main/Kotlin/kafka-practice-app)
+
 
 ### Frontend
     - Vanilla
@@ -49,9 +48,6 @@ Samples are separated in folders by language, but this readme captures **concept
      - Skills
         1. Daily-loop skill: my first skill ever. co-created with kimi K2 Thinking and Claude Haiku 4.5 Generates a report for the daily-loop project. The idea is to run all my skills in an automated fashion. 
             - [Skill definition](https://github.com/roderick-bishop11/codingSamples/tree/main/GoLang%20Only/daily-loop/daily-report-skill)
-     - Prompts
-
-### language-agnostic concepts
-    - CodingMadLib: some years ago, in college. I thought I should start showing that I can implement a concept with only. It's basically what this entire repo is about. 
-        - [Link to code](https://github.com/roderick-bishop11/codingSamples/tree/main/codingMadLibProgram)
+        2. `codebase-speedrun`: Generates a rich HTML and .md study guide for repos to help guide engineers to the quickest path through a codebase. 
+            - [Skill definition](https://github.com/roderick-bishop11/codingSamples/tree/main/skills/codebase-speedrun)
 
