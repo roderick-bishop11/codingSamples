@@ -3,7 +3,9 @@ package co.newheights.consumer
 import co.newheights.captureLogs
 import co.newheights.generator.JsonGenerator
 import co.newheights.messages
+import co.newheights.validation.FinanceEventValidator
 import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.node.ObjectNode
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.apache.kafka.clients.consumer.MockConsumer
 import org.apache.kafka.clients.consumer.OffsetResetStrategy
@@ -18,6 +20,7 @@ import kotlin.test.assertTrue
 
 class SimpleConsumerTest {
 
+    private val validator = FinanceEventValidator()
     private fun validConfig() = Properties().apply {
         setProperty("bootstrap.servers", "localhost:9092")
         setProperty("topic.name", "some-topic")
@@ -72,7 +75,7 @@ class SimpleConsumerTest {
         val data = JsonGenerator().generateData(10)
         val records = toConsumerRecordsList(data)
         mockConsumer.queueRecords(*records.toTypedArray())
-        val testConsumer = SimpleConsumer(config) { mockConsumer }
+        val testConsumer = SimpleConsumer(config,  { mockConsumer}, validator)
 
         val logs = captureLogs(SimpleConsumer::class.java.name){
             testConsumer.runConsumer()
@@ -104,7 +107,7 @@ class SimpleConsumerTest {
     fun consumesZeroRecords(){
         val testConfig = validConfig()
         val mockConsumer = mockConsumer()
-        val simpleConsumer = SimpleConsumer(testConfig){mockConsumer}
+        val simpleConsumer = SimpleConsumer(testConfig, {mockConsumer}, validator)
 
         simpleConsumer.runConsumer()
 
@@ -122,7 +125,7 @@ class SimpleConsumerTest {
         val mockConsumer = mockConsumer()
         mockConsumer.setPollException(KafkaException("Poll failed"))
 
-        val simpleConsumer = SimpleConsumer(validConfig()){ mockConsumer}
+        val simpleConsumer = SimpleConsumer(validConfig(), { mockConsumer}, validator)
 
         assertThrows<KafkaException> {simpleConsumer.runConsumer()  }
 
@@ -137,7 +140,7 @@ class SimpleConsumerTest {
                 throw RuntimeException("subscribe failed")
             }
         }
-        val simpleConsumer = SimpleConsumer(validConfig()){failingConsumer}
+        val simpleConsumer = SimpleConsumer(validConfig(), {failingConsumer}, validator)
 
 
        val e =  assertThrows<Exception>{
@@ -147,4 +150,29 @@ class SimpleConsumerTest {
         assertTrue { failingConsumer.closed()}
         assertTrue{e.message == "subscribe failed" }
     }
+    @Test
+    fun consumerSkipsInvalidEvent(){
+        val eventList = JsonGenerator().generateData(5)
+        val mockConsumer = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
+
+        (eventList.first() as ObjectNode).remove("id")
+
+        val records = toConsumerRecordsList(eventList)
+        mockConsumer.queueRecords(*records.toTypedArray())
+
+        val simpleConsumer = SimpleConsumer(validConfig(), { mockConsumer }, validator)
+
+        val logs = captureLogs(SimpleConsumer::class.java.name) {
+            simpleConsumer.runConsumer()
+        }
+
+        val messages = logs.messages()
+        assertTrue(mockConsumer.closed())
+        assertTrue(
+            messages.any { it.startsWith("Rejected invalid record:") && it.contains("id") },
+            "Expected invalid record log, got: $messages",
+        )
+        assertEquals(4, messages.count { it.startsWith("Received message:") })
+    }
 }
+

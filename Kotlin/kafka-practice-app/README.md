@@ -7,7 +7,7 @@ This application, `kafka-practice-app` walks through ideas relating to kafka tha
 
 
 # core concepts
-- schema validation
+- schema validation ✅
 - resilient consumer
 - dead letter queue
 - retry
@@ -49,9 +49,7 @@ Prerequisites: Docker Desktop running, JDK 24 (`sdk default java 24.0.2-oracle` 
 
 
 todo:
-- schema validation
 - pool loop
-- enrich tests
 - extend the consumer to produce to outbox table in local relational db instance
 - resilient consumer
 - dead letter queue
