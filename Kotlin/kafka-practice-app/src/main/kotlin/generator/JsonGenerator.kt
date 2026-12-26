@@ -1,14 +1,12 @@
 package co.newheights.generator
 
+import co.newheights.config.JsonMapper
 import co.newheights.models.EventType
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
-import java.io.File
 import kotlin.random.Random
 
-class JsonGenerator(private val mapper: ObjectMapper = ObjectMapper()) {
-
-    val fileName = "data.json"
+class JsonGenerator(private val mapper: ObjectMapper = JsonMapper.shared) {
 
     fun generateData(size: Int): List<JsonNode> =
         List(size) { generateOne() }
