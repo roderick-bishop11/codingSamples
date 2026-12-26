@@ -151,7 +151,7 @@ class SimpleConsumerTest {
         assertTrue{e.message == "subscribe failed" }
     }
     @Test
-    fun validatorFailsAnInvalidEvent(){
+    fun consumerSkipsInvalidEvent(){
         val eventList = JsonGenerator().generateData(5)
         val mockConsumer = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
 
