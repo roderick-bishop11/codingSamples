@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="890" height="430" viewBox="0 0 890 430" role="img" aria-label="Torque and ratio diagram">
+  <title>Torque and ratio diagram</title>
+  <rect width="890" height="430" fill="#f6f3ec"/>
+  <style>
+    text { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; fill: #1c2430; }
+    .h { font-size: 22px; font-weight: 700; }
+    .s { font-size: 13px; fill: #5b6570; }
+    .l { font-size: 13px; }
+    .lb { font-size: 13px; font-weight: 700; }
+    .xs { font-size: 11px; fill: #5b6570; }
+    .pin { font-size: 12px; font-family: "DejaVu Sans Mono", monospace; }
+  </style>
+  
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1c2430"/>
+    </marker>
+  </defs>
+
+  <text class="h" x="28" y="38">Gear ratio and torque at the platter</text>
+  <text class="s" x="28" y="60">A small wheel on a large rim multiplies torque and divides speed. Slip is the tax.</text>
+
+  <circle cx="230" cy="240" r="150" fill="#f0e2c4" stroke="#1c2430" stroke-width="2"/>
+  <circle cx="230" cy="240" r="18" fill="#c9b48a" stroke="#1c2430"/>
+  <text class="lb" x="198" y="246">platter</text>
+  <text class="xs" x="156" y="412">D_p = 254-305 mm (10-12 in)</text>
+
+  <circle cx="412" cy="240" r="28" fill="#2b2b2b" stroke="#1c2430" stroke-width="2"/>
+  <circle cx="412" cy="240" r="12" fill="#9aa3ad"/>
+  <text class="xs" x="392" y="286">wheel</text>
+  <text class="xs" x="368" y="304">D_w = 16-18 mm</text>
+
+  <rect x="500" y="110" width="360" height="270" rx="10" fill="#fffdf8" stroke="#3d4a57" stroke-width="1.6"/>
+  <text class="lb" x="520" y="142">Working numbers</text>
+  <text class="l" x="520" y="174">ratio = D_p / D_w</text>
+  <text class="l" x="520" y="198">11 in platter, 17.5 mm tire</text>
+  <text class="l" x="520" y="222">ratio = 279 / 17.5 = 16.0</text>
+  <text class="l" x="520" y="254">T_motor = 0.03 N m</text>
+  <text class="l" x="520" y="278">T_platter = 0.03 x 16 = 0.48 N m</text>
+  <text class="l" x="520" y="302">ideal, before slip and drag</text>
+  <text class="l" x="520" y="338">Measure D_w after fitting the O-ring.</text>
+  <text class="xs" x="520" y="360">Bare GT2 20T tooth OD is 12.2 mm.</text>
+
+</svg>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="910" height="450" viewBox="0 0 910 450" role="img" aria-label="Firmware state machine">
+  <title>Firmware state machine</title>
+  <rect width="910" height="450" fill="#f6f3ec"/>
+  <style>
+    text { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; fill: #1c2430; }
+    .h { font-size: 22px; font-weight: 700; }
+    .s { font-size: 13px; fill: #5b6570; }
+    .l { font-size: 13px; }
+    .lb { font-size: 13px; font-weight: 700; }
+    .xs { font-size: 11px; fill: #5b6570; }
+    .pin { font-size: 12px; font-family: "DejaVu Sans Mono", monospace; }
+  </style>
+  
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1c2430"/>
+    </marker>
+  </defs>
+
+  <text class="h" x="28" y="38">Firmware state machine</text>
+  <text class="s" x="28" y="60">Wake, decide, act, sleep. Coils stay off except during MOVE and HOME_SEEK.</text>
+
+  <rect x="40" y="110" width="150" height="70" rx="10" fill="#d6e4f0" stroke="#2b5f8a" stroke-width="1.6"/>
+  <text class="lb" x="82" y="140">BOOT</text>
+  <text class="xs" x="58" y="160">restore RTC state</text>
+
+  <rect x="250" y="110" width="170" height="70" rx="10" fill="#d6e4f0" stroke="#2b5f8a" stroke-width="1.6"/>
+  <text class="lb" x="278" y="140">SYNC_TIME</text>
+  <text class="xs" x="272" y="160">Wi-Fi + NTP if stale</text>
+
+  <rect x="480" y="110" width="170" height="70" rx="10" fill="#f6e0cc" stroke="#c46b2c" stroke-width="1.6"/>
+  <text class="lb" x="516" y="140">HOME_SEEK</text>
+  <text class="xs" x="500" y="160">creep until hall trips</text>
+
+  <rect x="710" y="110" width="160" height="70" rx="10" fill="#d7eadc" stroke="#2f6f4e" stroke-width="1.6"/>
+  <text class="lb" x="748" y="140">DECIDE</text>
+  <text class="xs" x="728" y="160">daylight? turn due?</text>
+
+  <rect x="710" y="250" width="160" height="70" rx="10" fill="#d7eadc" stroke="#2f6f4e" stroke-width="1.6"/>
+  <text class="lb" x="756" y="280">MOVE</text>
+  <text class="xs" x="728" y="300">step 90 deg, coils off</text>
+
+  <rect x="480" y="250" width="170" height="70" rx="10" fill="#fffdf8" stroke="#3d4a57" stroke-width="1.6"/>
+  <text class="lb" x="530" y="280">SLEEP</text>
+  <text class="xs" x="498" y="300">deep sleep to next slot</text>
+
+  <rect x="250" y="250" width="170" height="70" rx="10" fill="#fffdf8" stroke="#3d4a57" stroke-width="1.6"/>
+  <text class="lb" x="300" y="280">IDLE</text>
+  <text class="xs" x="268" y="300">night, or turn not due</text>
+
+  <rect x="40" y="250" width="150" height="70" rx="10" fill="#f6e0cc" stroke="#c46b2c" stroke-width="1.6"/>
+  <text class="lb" x="82" y="280">FAULT</text>
+  <text class="xs" x="54" y="300">log, coils off, retry</text>
+
+  <path d="M 190 145 L 248 145" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 420 145 L 478 145" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 650 145 L 708 145" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 790 180 L 790 248" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="xs" x="798" y="220">turn due</text>
+  <path d="M 710 285 L 652 285" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 480 285 L 422 285" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 250 285 L 200 285 L 200 360 L 565 360 L 565 322" stroke="#1c2430" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 115 180 L 115 248" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="xs" x="122" y="220">error</text>
+  <path d="M 115 320 L 115 360 L 200 360" stroke="#1c2430" stroke-width="2" fill="none"/>
+  <path d="M 565 250 L 565 200 L 335 200 L 335 182" stroke="#1c2430" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text class="xs" x="400" y="194">timer wake</text>
+
+  <text class="s" x="40" y="400">If DECIDE finds no turn due, firmware goes to IDLE, then SLEEP. FAULT never spins unbounded.</text>
+  <text class="s" x="40" y="422">HOME_SEEK has a step budget of a bit more than one platter turn. RTC memory keeps state across sleep.</text>
+
+</svg>
