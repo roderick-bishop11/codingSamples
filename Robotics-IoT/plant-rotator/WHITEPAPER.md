@@ -4,7 +4,7 @@ Status: design only. No firmware project in this folder yet.
 
 ![Plant rotator overview](images/hero-overview.png)
 
-A lazy susan carries a houseplant. An ESP32 turns the platter a quarter turn every couple of daylight hours so each side of the plant sees the window. A hall sensor finds home once a day and cancels slip from the friction drive.
+A lazy susan carries a houseplant. A battery-powered FireBeetle 2 ESP32-E turns the platter a quarter turn every couple of daylight hours so each side of the plant sees the window. A hall sensor finds home once a day and cancels slip from the friction drive. The machine can sit anywhere in the room. USB-C is only for charging and flashing.
 
 Hardware sections assume no prior electronics. Software sections assume you already write services and state machines.
 
@@ -27,10 +27,10 @@ This machine turns the pot slowly and on a clock. It does not try to track the s
 | R3 | Design load 3 kg. Watering grows toward about 500 ml a week within a year. Same pot kept about 2 years. |
 | R4 | Platter is a thrifted lazy susan, about 10 to 12 in. |
 | R5 | Drive is a 28BYJ-48 5 V geared stepper, ULN2003 board, friction wheel on the rim. |
-| R6 | Controller is an ESP32-WROOM-32 DevKit already on hand. |
+| R6 | Controller is a low-power ESP32 board with Li-ion charging. Field board: DFRobot FireBeetle 2 ESP32-E. The owned DevKit is a wall-powered alternative only. |
 | R7 | Find a repeatable home with a hall sensor and a magnet. Re-home once a day. |
-| R8 | Power from a 5 V USB wall adapter. |
-| R9 | Get time from Wi-Fi / NTP. Turn 90° every couple of hours in daylight only. |
+| R8 | Run from two protected 18650 cells in parallel. Target runtime is months per charge. |
+| R9 | Get time from Wi-Fi / NTP. Turn 90° every couple of hours in daylight only. Planning day: 6 turns. |
 | R10 | De-energize stepper coils between moves. Deep sleep between moves. |
 | R11 | Keep water off the electronics: drip tray under the pot; boards outside the platter and above the tray. |
 | R12 | v0 is a documented plan. Firmware comes later. |
@@ -54,8 +54,8 @@ Five pieces:
 1. **Mechanics.** Lazy susan, pot, friction wheel, wood-block motor mount.
 2. **Actuation.** 28BYJ-48 + ULN2003.
 3. **Sensing.** A3144 hall switch + magnet. Optional BH1750 later.
-4. **Control.** ESP32: time, schedule, step pulses, sleep.
-5. **Power.** 5 V USB adapter, common ground.
+4. **Control.** FireBeetle 2 ESP32-E: time, schedule, step pulses, sleep, battery sense.
+5. **Power.** Two 18650 cells in parallel, onboard charger, switched 5 V boost for the motor and hall sensor. Common ground.
 
 The motor never sits on the platter. The wheel presses the rim. The platter is a large driven gear with no teeth.
 
@@ -119,21 +119,34 @@ Pinout, marked face toward you, legs down: 1 VCC, 2 GND, 3 OUT. If the sensor "d
 
 ### 4.6 Controller
 
+Field board: **DFRobot FireBeetle 2 ESP32-E** (DFR0654). Same ESP32-WROOM-32E family as a common DevKit, plus the pieces a battery build needs:
+
+- Deep sleep about 12 µA after cutting the low-power pad that feeds the RGB LED. Stock, that LED costs about 500 µA.
+- USB-C for flashing and charging.
+- Onboard single-cell Li-ion charger, 500 mA max. Charge only through USB.
+- PH2.0 battery jack, 3.7–4.2 V.
+- Onboard 1 MΩ / 1 MΩ divider from the battery to GPIO34.
+
+Kept the FireBeetle over an Adafruit Feather ESP32 V2 because the Feather sleeps nearer 70 µA and costs more. The FireBeetle wins on sleep current if the pad is cut. Cutting that pad is a one-time knife stroke, not a redesign.
+
+On battery, the FireBeetle `VCC` pin is battery voltage, about 3.7–4.2 V, not 5 V. The motor and the A3144 cannot run from `VCC` or `3V3`. They need the boost in §8.
+
+**Wall-powered alternative.** The owned ESP32-WROOM-32 DevKit still works if the rotator stays next to an outlet. Power it from the 5 V adapter, skip the pack and the boost, and use the DevKit pin map in §5.3. Do not use that DevKit on battery: its USB-UART chip and regulator draw milliamps in deep sleep. See §8.2.
+
 ![ESP32-WROOM-32 DevKit](images/photo-esp32-devkit.jpg)
 
-*Photo: Ubahnverleih, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:ESP32_Espressif_ESP-WROOM-32_Dev_Board.jpg). Resized.*
-
-The ESP32-WROOM-32 DevKit runs the schedule, talks Wi-Fi for NTP, pulses the driver, reads the hall pin, and deep-sleeps. USB on the DevKit is for flashing and serial logs. Field power still comes from the 5 V adapter into VIN / 5V.
+*Wall-powered alternative. Photo: Ubahnverleih, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:ESP32_Espressif_ESP-WROOM-32_Dev_Board.jpg). Resized.*
 
 ### 4.7 Power
 
-One 5 V 2 A USB adapter feeds:
+Battery power is the field design. Details, budget, and runtime are in §8. Short version:
 
-- ESP32 VIN
-- ULN2003 `+`
-- A3144 VCC
+- Pack: two protected 18650 cells in **parallel**, about 6000 mAh, 3.0–4.2 V.
+- FireBeetle runs from the pack.
+- A 5 V boost feeds the ULN2003 and the A3144, and is switched off between moves.
+- USB-C charges the pack. A USB power bank is a poor field supply.
 
-2 A is plenty. Peak draw during a move is under 0.5 A. Share GND. Do not power the motor from the ESP32 `3V3` pin.
+Share GND. Do not power the motor from `3V3`.
 
 ---
 
@@ -151,16 +164,18 @@ Avoid:
 - **GPIO1 / GPIO3**: USB serial. Leave them for logs.
 - **GPIO16 / 17**: free on WROOM-32, used for PSRAM on some WROVER boards. Skip them so the pin map stays portable.
 
-Chosen pins, all safe on a common 30-pin WROOM-32 DevKit:
+Chosen pins on the FireBeetle 2 ESP32-E:
 
 | Function | GPIO | Why |
 | --- | --- | --- |
 | ULN2003 IN1 | 25 | Output, not strapping, not flash |
 | ULN2003 IN2 | 26 | Same |
-| ULN2003 IN3 | 32 | Same |
-| ULN2003 IN4 | 33 | Same |
-| A3144 OUT | 27 | Input with internal pull-up, interrupt-capable |
-| BH1750 SDA (v1) | 21 | Default I2C on many ESP32 cores |
+| ULN2003 IN3 | 16 | Same; broken out as D11 |
+| ULN2003 IN4 | 17 | Same; broken out as D10 |
+| A3144 OUT | 4 | Input with internal pull-up. GPIO27 is the onboard user button, so the hall moved off it. |
+| Boost enable | 13 | Output. 100 kΩ pull-down so sleep turns the boost off. |
+| Battery sense | 34 | Onboard divider. Input-only is fine for ADC. |
+| BH1750 SDA (v1) | 21 | Default I2C |
 | BH1750 SCL (v1) | 22 | Default I2C |
 
 GPIO14 is avoided for coils: some cores pulse it during boot and the motor can twitch.
@@ -169,17 +184,35 @@ GPIO14 is avoided for coils: some cores pulse it during boot and the motor can t
 
 | From | To | Notes |
 | --- | --- | --- |
-| Adapter 5 V | ESP32 VIN, ULN2003 +, A3144 pin 1 | Common 5 V rail |
-| Adapter GND | ESP32 GND, ULN2003 −, A3144 pin 2 | Common ground |
+| Pack + / − | FireBeetle PH2.0 | Parallel pair, protected cells, matched voltage |
+| Pack + | Boost VIN | Boost input |
+| GPIO13 | Boost EN | HIGH = 5 V on. 100 kΩ from EN to GND. |
+| Boost 5 V | ULN2003 +, A3144 pin 1 | Only while enabled |
+| Pack GND | FireBeetle GND, boost GND, ULN2003 −, A3144 pin 2 | Common ground |
 | GPIO25 | ULN2003 IN1 | 3.3 V logic |
 | GPIO26 | ULN2003 IN2 | |
-| GPIO32 | ULN2003 IN3 | |
-| GPIO33 | ULN2003 IN4 | |
-| GPIO27 | A3144 pin 3 | `INPUT_PULLUP`, or 10 kΩ to 3V3 |
-| ESP32 3V3 | pull-up rail only | Never to A3144 VCC |
+| GPIO16 | ULN2003 IN3 | |
+| GPIO17 | ULN2003 IN4 | |
+| GPIO4 | A3144 pin 3 | `INPUT_PULLUP`, or 10 kΩ to 3V3 |
+| FireBeetle 3V3 | pull-up rail only | Never to A3144 VCC |
 | ULN2003 socket | 28BYJ-48 plug | Keyed; red is +5 V common |
+| USB-C | charger / laptop | Charge and flash. Not the field supply. |
 
 Hall idle reads HIGH. Magnet present reads LOW.
+
+If the boost module ties EN to VIN, do not fight that trace. Put a P-channel MOSFET or load switch on the boost output and drive that from GPIO13 instead.
+
+### 5.3 Wall-powered DevKit pin map
+
+Only for the owned DevKit on a 5 V adapter:
+
+| Function | GPIO |
+| --- | --- |
+| ULN2003 IN1–IN4 | 25, 26, 32, 33 |
+| A3144 OUT | 27 |
+| Adapter 5 V | DevKit VIN, ULN2003 +, A3144 VCC |
+
+No boost enable. No battery ADC.
 
 ---
 
@@ -251,7 +284,7 @@ steps = 0.25 * ratio * 4096
       = 16384 half-steps
 ```
 
-At 600 half-steps/s the move takes about 27 s. Use a slower rate on the first bring-up.
+At 10 RPM half-step the move takes about 24 s. Planning speed for the battery budget is **4 RPM**, about **60 s** per 90° turn. That is slower than the motor can go, and kinder to a loaded platter. First bring-up stays at or below 4 RPM.
 
 ### 6.4 Torque
 
@@ -308,9 +341,11 @@ Illustrative pin and step constants:
 ```cpp
 static const int PIN_IN1 = 25;
 static const int PIN_IN2 = 26;
-static const int PIN_IN3 = 32;
-static const int PIN_IN4 = 33;
-static const int PIN_HALL = 27;
+static const int PIN_IN3 = 16;
+static const int PIN_IN4 = 17;
+static const int PIN_HALL = 4;
+static const int PIN_BOOST_EN = 13;
+static const int PIN_VBAT = 34;  // onboard divider; voltage = ADC * 2
 
 static const int HALFSTEPS_PER_MOTOR_REV = 4096;
 static const float PLATTER_DIAMETER_MM = 279.0f;  // measure yours
@@ -339,7 +374,8 @@ stateDiagram-v2
 
 Rules:
 
-- Coils energized only in `MOVE` and `HOME_SEEK`.
+- Boost enabled, then coils energized, only in `MOVE` and `HOME_SEEK`.
+- Before sleep: coils off, boost enable low.
 - `HOME_SEEK` has a step budget a bit over one platter turn. No infinite creep.
 - `FAULT` logs, releases coils, sleeps, retries next wake.
 - Deep sleep clears ordinary RAM. Persist heading, last home date, and next wake in RTC memory. Persist calibration in NVS.
@@ -348,7 +384,7 @@ Rules:
 
 On first boot, join Wi-Fi, call NTP, set timezone. After that, sync when the last sync is older than a day, or when the clock looks unset.
 
-v0 daylight is a configured local window, for example 08:00–18:00, not a solar calculator. Turns every 2 hours inside the window. Night wakes only to reach the next morning slot.
+v0 daylight is a configured local window, for example 08:00–18:00, not a solar calculator. Turns every 2 hours inside the window: 08:00, 10:00, 12:00, 14:00, 16:00, 18:00. That is 6 turns. Night wakes only to reach the next morning slot.
 
 ![Daily timeline](images/daily-timeline.png)
 
@@ -358,9 +394,9 @@ NTP gives civil time. It does not give sun position. That is enough for "turn du
 
 Daily, before the first daylight turn:
 
-1. Energize coils.
+1. Enable the boost. Wait a few milliseconds. Energize coils.
 2. Step slowly in one direction.
-3. Stop when GPIO27 falls (magnet under the hall sensor).
+3. Stop when GPIO4 falls (magnet under the hall sensor).
 4. Optionally back off a few steps and creep forward to the same edge.
 5. Set heading to 0. Release coils.
 
@@ -368,20 +404,9 @@ If the magnet is missed, the platter may have slipped, the magnet flipped, or th
 
 South pole must face the A3144 marked side. Mark the magnet with a paint dot after the first successful home.
 
-### 7.5 Deep sleep and power budget
+### 7.5 Deep sleep
 
-Between events the ESP32 enters timer deep sleep. The motor is already off.
-
-| Mode | Rough current at 5 V | Notes |
-| --- | --- | --- |
-| Step + MCU awake, Wi-Fi off | 300–400 mA | Motor dominates |
-| MCU awake, Wi-Fi on | 80–250 mA | NTP / join spikes |
-| Deep sleep, bare module | tens of µA | Not this DevKit |
-| Deep sleep, USB DevKit | often 5–15 mA | USB-UART chip + regulator stay up |
-
-Wall power makes DevKit sleep current acceptable. A battery build would need a board without the always-on USB chip.
-
-Five daylight turns × ~30 s is a few minutes of motor-on time per day. Energy is cheap. Heat and coil life are the reasons to release the coils.
+Between events the FireBeetle enters timer deep sleep. Firmware drops boost enable first, then coils. The daily energy math is in §8. Sleep only works if the RGB LED pad is cut and the boost is off.
 
 ### 7.6 Failure modes
 
@@ -392,7 +417,9 @@ Five daylight turns × ~30 s is a few minutes of motor-on time per day. Energy i
 | Hall never trips | Home timeout | Flip magnet; confirm 5 V on A3144; confirm pull-up |
 | Hall always tripped | Home immediately | Magnet parked on the sensor; move it |
 | No NTP | Clock unset | Do not turn; retry Wi-Fi next wake |
-| Brownout on step | ESP32 resets | Adapter too weak, or motor on 3V3; use 5 V 2 A |
+| Brownout on step | ESP32 resets | Pack sag, boost set low, or motor on 3V3; measure 5 V under load |
+| Boost left on | Pack dies in weeks | EN pull-down; measure sleep current |
+| Low battery | Turns stop | See §8.8; charge over USB-C |
 | Water on boards | Corrosion, shorts | Raise electronics; keep saucer under pot only |
 | Coil left on | Motor hot, wasted power | Release all IN pins after every move |
 
@@ -402,7 +429,8 @@ Test like a service: unit, then hardware-in-loop, then soak.
 
 - **Host / unit:** step-count math, daylight window, next-wake calculation. No board required.
 - **Bench, motor only:** IN1–IN4 order, coil release, 5 V rail sag.
-- **Bench, hall:** idle HIGH, magnet LOW, south pole orientation.
+- **Bench, hall:** boost on, idle HIGH, magnet LOW, south pole orientation. Boost off: hall reads dead.
+- **Bench, sleep current:** pad cut, boost off, meter in series with the pack. Target under 50 µA.
 - **Bench, platter unloaded:** one motor turn vs measured rim travel. Derive `WHEEL_DIAMETER_MM`.
 - **Loaded 1.28 kg, then 3 kg:** slip, stall, home repeatability.
 - **Soak:** 48 h on the sill. Log homes, turns, NTP failures.
@@ -413,14 +441,129 @@ A turn is correct if a tape mark on the platter advances 90° ± 10° before hom
 
 ## 8. Power
 
-- Supply: 5 V 2 A USB adapter.
-- ESP32: VIN from 5 V. On-board regulator makes 3.3 V.
-- Motor: 5 V through ULN2003. Never 3V3.
-- Hall: 5 V VCC, 3.3 V logic.
-- Common GND.
-- Adapter 2-pack is in the cart; one runs the plant, one is spare.
+![Battery power path](images/power-path.png)
 
-USB from a laptop can flash firmware. Do not rely on a laptop port as the field supply while the motor steps.
+Field power is a battery pack. The rotator can sit anywhere in the room. USB-C charges the pack and flashes firmware. It is not the field supply.
+
+### 8.1 Hardware, college-freshman level
+
+A battery stores charge. This pack is two 18650 lithium-ion cells. Each cell is about 3.7 V nominal and 3000 mAh. **Parallel** means both positives tied together and both negatives tied together. Voltage stays one cell. Capacity adds: about 6000 mAh. **Series** would make 7.4 V and destroy the FireBeetle. The holder must be a parallel holder.
+
+Each cell is **protected**: a small board on the cell cuts off on over-charge, over-discharge, and short circuit. Match the two cells: same model, same voltage before they share a holder.
+
+The FireBeetle runs straight from that pack. Its regulator makes 3.3 V for the chip. The motor wants 5 V and about 240 mA. A **boost converter** raises battery voltage to 5 V. Same energy, higher voltage, so the battery current is higher than the 5 V current.
+
+The boost and the A3144 waste current even when idle. Firmware turns the boost on only for a move or a home seek, then turns it off. A 100 kΩ resistor from boost EN to GND makes "off" the default if the GPIO floats in sleep.
+
+USB-C on the FireBeetle charges the pack at up to 500 mA. A full 6000 mAh charge takes on the order of 12–14 hours. Charge indoors, then unplug.
+
+### 8.2 Why a typical DevKit dies on battery
+
+A bare ESP32 in deep sleep draws about 10 µA. A USB DevKit is not a bare ESP32.
+
+Two parts stay awake:
+
+- The **USB-UART chip** (CP2102 or CH340) converts USB to serial. On many DevKits it is powered whenever the board has power, USB cable or not.
+- The **LDO regulator** drops 5 V to 3.3 V. Cheap LDOs burn a milliamp or more just to stay on. The AMS1117 class is the usual offender.
+
+Together they often draw **5–15 mA** in "deep sleep." At 8 mA, a 6000 mAh pack lasts `6000 / (8 × 24) ≈ 31` days, and that ignores the motor. Sleep, not stepping, dominates.
+
+The FireBeetle avoids that trap. Its CH340 is powered from USB only. Its RT9080 regulator is a microamp LDO. After the RGB LED pad is cut, measured deep sleep is about 12 µA. Leave the pad intact and the LED alone costs about 500 µA.
+
+### 8.3 Daily energy budget
+
+Young-professional version: treat the day as a duty cycle and convert every load to pack mAh.
+
+Planning inputs, checked:
+
+| Input | Value | Why |
+| --- | --- | --- |
+| Turns per day | 6 | 08:00 through 18:00, every 2 h |
+| Time per 90° turn | 60 s | Ratio ≈ 16, 4 motor turns, 4 RPM half-step. 10 RPM would be ~24 s; 60 s is the conservative loaded plan. |
+| Motor current | 240 mA at 5 V | Two coils, planning figure |
+| Home seek | 120 s average | Half a platter turn. Worst case 240 s. |
+| Boost efficiency | 85% | MT3608-class, moderate load |
+| Pack voltage | 3.7 V | Nominal |
+| FireBeetle sleep | 13 µA | After pad cut |
+| NTP | 20 s at 120 mA | One sync per day, boost off |
+
+5 V current back to the pack:
+
+```
+I_pack = I_5V * 5.0 / (3.7 * 0.85)
+```
+
+During a move, 5 V loads are motor 240 mA + A3144 5 mA + driver LEDs ~2 mA ≈ 247 mA. Pack current for that rail ≈ 393 mA. Add FireBeetle awake ≈ 45 mA. **About 438 mA from the pack while stepping.**
+
+Motion time, typical day: `6 × 60 + 120 = 480 s`.
+
+| Item | Time | Pack mAh |
+| --- | --- | --- |
+| Six turns + average home, boost and MCU | 480 s at ~438 mA | 58.4 |
+| Daily Wi-Fi NTP | 20 s at ~122 mA | 0.7 |
+| Deep sleep | 23.85 h at 0.013 mA | 0.3 |
+| **Total, typical day** | | **59 mAh** |
+
+Worst-case home (full platter turn, 240 s) raises the day to about **74 mAh**.
+
+Sleep is no longer the budget. Motion is. That is the point of the board change and the switched boost.
+
+If the A3144 stayed on all day, 5 mA at 5 V is about 8 mA from the pack, **190 mAh/day**, three times the whole motion budget. The hall rides the switched boost for that reason.
+
+### 8.4 Runtime
+
+Usable capacity is not the label. Stop near 3.4 V, leave margin for age and cold. Use **80% of 6000 mAh = 4800 mAh**.
+
+```
+typical: 4800 / 59 ≈ 81 days ≈ 2.7 months
+worst home: 4800 / 74 ≈ 65 days ≈ 2.1 months
+```
+
+Target "months per charge" holds, at about two to three months, not a year. Faster stepping (30 s turns) would stretch that, but 60 s is the planning number.
+
+A DevKit at 8 mA sleep would spend 192 mAh/day before the motor moved.
+
+### 8.5 Pack
+
+- Two protected 18650 Li-ion cells, about 3000 mAh each, in parallel.
+- Parallel 2-cell holder.
+- PH2.0 pigtail into the FireBeetle battery jack. Check polarity before the first plug-in. Many pigtails are reversed.
+- Do not mix a charged cell with an empty cell.
+
+### 8.6 Boost switching
+
+Preferred: MT3608 module with the EN pin brought out, set to 5.0 V with a meter **before** the motor is connected. GPIO13 drives EN. 100 kΩ EN to GND.
+
+MT3608 quiescent current is about 100–200 µA even with no load. Left on for 24 h that is about 4 mAh/day, small next to motion, but the A3144 on that same rail is not small. Switch the whole 5 V rail off.
+
+If EN is tied to VIN on the module, switch the 5 V output with a P-channel MOSFET or a load switch from GPIO13.
+
+### 8.7 Why a USB power bank is a bad fit
+
+A phone power bank watches load current. When the load falls to a few tens of milliamps, many banks decide the phone is done and **shut off**. This rotator sleeps at microamps for hours. The bank turns off, the ESP32 dies, and the schedule is gone.
+
+A bank also adds its own boost converter and protection board, with quiescent current this project just spent effort removing. Use bare cells and the FireBeetle charger.
+
+### 8.8 Low battery
+
+GPIO34 reads the onboard divider. Firmware multiplies the ADC voltage by 2.
+
+| Pack voltage | Behavior |
+| --- | --- |
+| Above 3.50 V | Normal schedule |
+| 3.40–3.50 V | Skip NTP retries. Keep turning. Log low battery. |
+| Below 3.40 V | Stop motion. Deep sleep. Wake every hour only to re-read voltage. |
+| USB-C plugged in | Charge. Resume when voltage recovers. |
+
+The cell protection board is the last cutoff, near 2.5–3.0 V. Firmware stops earlier so the pack is not run into that cliff every cycle.
+
+### 8.9 Indoor solar
+
+Daily use is about 59 mAh × 3.7 V ≈ 0.22 Wh. A small indoor panel away from a window often harvests less than that on a cloudy day, and the plant already wants the bright spot. Solar away from the window is not worth the extra parts. Recharge over USB-C every couple of months.
+
+### 8.10 Wall-powered alternative
+
+If the rotator stays by an outlet, the owned DevKit plus the 5 V 2 A adapter is still valid. Adapter to DevKit VIN, ULN2003 `+`, and A3144 VCC. No pack, no boost. Sleep current no longer matters.
 
 ---
 
@@ -442,7 +585,10 @@ Electronics live **outside** the platter edge and **higher** than the saucer rim
 | A3144 on 3.3 V | Sensor never switches | Power from 5 V |
 | 5 V into GPIO | ESP32 damage | Pull hall up to 3.3 V only |
 | Strapping pin misuse | Board will not boot | Stick to the pin table |
-| DevKit sleep current | Irrelevant on wall power | Note it if a battery version appears |
+| DevKit sleep current | 5–15 mA kills a pack in weeks | Field board is the FireBeetle; cut the LED pad |
+| Boost or hall left on | Pack drains between moves | GPIO13 enable, pull-down, sleep-current test |
+| Series 18650 holder | 7.4 V into a 4.2 V charger | Parallel holder only |
+| USB power bank | Auto-off at low load | Do not use as the field supply |
 | Wi-Fi down | No clock | Skip turns until NTP works |
 | Water | Shorts | Saucer + raised boards |
 
@@ -454,15 +600,17 @@ Phased. Do not put the plant on until phase 4.
 
 **Phase 0 — measure.** Platter diameter, rim material, loaded spin by hand, pot mass wet and dry.
 
-**Phase 1 — motor on the bench.** Wire ULN2003, confirm direction and coil release. Serial log only.
+**Phase 1 — motor on the bench.** Boost at 5.0 V, wire ULN2003, confirm direction and coil release. Serial log only.
 
-**Phase 2 — hall.** 5 V, pull-up, magnet polarity, GPIO27.
+**Phase 1b — sleep current.** Cut the FireBeetle LED pad. Boost off. Pack current under 50 µA.
+
+**Phase 2 — hall.** Boost on, pull-up, magnet polarity, GPIO4.
 
 **Phase 3 — friction drive, no plant.** Mount motor, fit O-ring, set preload, measure wheel diameter, calibrate steps per platter degree.
 
 **Phase 4 — load.** 1.28 kg dummy, then 3 kg. Watch slip and stall.
 
-**Phase 5 — schedule.** NTP, daylight window, deep sleep, daily home. Soak 48 h.
+**Phase 5 — schedule.** NTP, daylight window, deep sleep, daily home, low-battery cutoff. Soak 48 h on battery.
 
 **Phase 6 — plant.** Saucer, watering routine, confirm boards stay dry.
 
@@ -476,7 +624,13 @@ Cart prices. Multi-packs leave spares. Owned parts cost nothing new.
 
 | Item | Purpose | Status | Pack cost |
 | --- | --- | --- | --- |
-| ESP32-WROOM-32 DevKit | Controller, Wi-Fi, NTP | Owned | — |
+| DFRobot FireBeetle 2 ESP32-E, DFR0654-F with headers | Field controller, charger, battery jack | To buy | ~$9.90 |
+| Protected 18650 Li-ion, ~3000 mAh, 2 cells | Parallel pack, ~6000 mAh | To buy | ~$20 |
+| 2×18650 parallel holder | Pack mechanics | To buy | ~$2 |
+| PH2.0 pigtail | Holder to FireBeetle jack | To buy | ~$1 |
+| MT3608 boost module, EN accessible | 5 V for motor and hall | To buy | ~$2 |
+| 100 kΩ resistor | Boost EN pull-down | To buy | ~$0 |
+| ESP32-WROOM-32 DevKit | Wall-powered alternative | Owned | — |
 | Lazy susan, 10–12 in | Platter | Owned (Goodwill) | — |
 | Wood block and screws | Motor mount | Owned / shop | — |
 | 28BYJ-48 + ULN2003, 5-pack | Drive | To buy | $14.79 |
@@ -486,12 +640,12 @@ Cart prices. Multi-packs leave spares. Owned parts cost nothing new.
 | NBR O-ring kit (12×3, 13×3, 14×2.5, 16×2) | Tire | To buy | $5.99 |
 | Dupont jumper kit | Breadboard wiring | To buy | $5.97 |
 | 400-point breadboard, 3-pack | Prototype wiring | To buy | $6.59 |
-| 5 V 2 A USB adapter, 2-pack | Field power | To buy | $6.99 |
+| 5 V USB adapter or USB-C charger | Charge the pack; also feeds the wall DevKit | To buy | $6.99 |
 | 8 in plant saucer, 6-pack | Drip tray | To buy | $8.99 |
 | BH1750, 3-pack | Optional v1 light sensor | Bought, unused in v0 | $8.09 |
 | 10 kΩ resistor | Optional hall pull-up | Optional | ~$0 |
 
-To-buy cart without BH1750: **$69.59**. With BH1750: **$77.68**. One of each active part is used; the rest are spares.
+Original motion cart: **$69.59**. Battery add-on, rough: **$35**. Field to-buy without BH1750: about **$105**. With BH1750: about **$113**. One of each active part is used; the rest are spares.
 
 A separate [BOM.md](BOM.md) repeats this table for the folder README.
 
@@ -531,6 +685,10 @@ A separate [BOM.md](BOM.md) repeats this table for the folder README.
 | Lazy susan | Turntable bearing. Here, the plant platter. |
 | Homing | Seeking a known pose, here the magnet. |
 | BH1750 | I2C ambient light sensor. Optional v1. |
+| Boost converter | Chip that raises battery voltage to 5 V. |
+| Parallel cells | Cells tied + to + and − to −. Voltage stays one cell; capacity adds. |
+| Quiescent current | Current a chip draws while doing no useful work. |
+| 18650 | Cylindrical Li-ion cell, 18 mm by 65 mm. |
 
 ---
 

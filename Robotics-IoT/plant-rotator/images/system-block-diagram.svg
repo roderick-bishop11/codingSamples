@@ -22,11 +22,11 @@
   <text class="s" x="32" y="62">Power, control, sense, and mechanics. Arrows show energy or information flow.</text>
 
   <rect x="40" y="100" width="180" height="72" rx="10" fill="#f6e0cc" stroke="#c46b2c" stroke-width="1.6"/>
-  <text class="lb" x="62" y="130">5 V USB adapter</text>
-  <text class="xs" x="78" y="150">2 A wall supply</text>
+  <text class="lb" x="58" y="130">2x 18650 parallel</text>
+  <text class="xs" x="70" y="150">~6000 mAh pack</text>
 
   <rect x="280" y="100" width="180" height="72" rx="10" fill="#d6e4f0" stroke="#2b5f8a" stroke-width="1.6"/>
-  <text class="lb" x="304" y="130">ESP32-WROOM-32</text>
+  <text class="lb" x="292" y="130">FireBeetle 2 ESP32-E</text>
   <text class="xs" x="318" y="150">Wi-Fi, NTP, GPIO</text>
 
   <rect x="520" y="100" width="170" height="72" rx="10" fill="#d6e4f0" stroke="#2b5f8a" stroke-width="1.6"/>
@@ -54,7 +54,7 @@
   <text class="xs" x="772" y="300">Pot + plant, 3 kg</text>
 
   <path d="M 220 136 L 278 136" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
-  <text class="xs" x="232" y="128">5 V</text>
+  <text class="xs" x="228" y="128">VBAT</text>
   <path d="M 460 136 L 518 136" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
   <text class="xs" x="468" y="128">IN1–IN4</text>
   <path d="M 690 136 L 748 136" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
@@ -71,6 +71,6 @@
   <path d="M 750 286 L 692 286" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
   <text class="xs" x="700" y="278">friction</text>
 
-  <text class="s" x="40" y="350">5 V from the adapter also feeds the ULN2003 board and the A3144. All grounds share one rail.</text>
+  <text class="s" x="40" y="350">Battery feeds the FireBeetle directly. A switched 5 V boost feeds the ULN2003 and A3144 only while moving.</text>
 
 </svg>

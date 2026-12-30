@@ -29,11 +29,11 @@
   <text class="xs" x="730" y="150">night sleep</text>
   <line x1="70" y1="170" x2="860" y2="170" stroke="#1c2430" stroke-width="2"/>
   <line x1="70.0" y1="160" x2="70.0" y2="180" stroke="#1c2430" stroke-width="1.4"/><text class="xs" x="54.0" y="214">00:00</text><line x1="267.5" y1="160" x2="267.5" y2="180" stroke="#1c2430" stroke-width="1.4"/><text class="xs" x="251.5" y="214">06:00</text><line x1="465.0" y1="160" x2="465.0" y2="180" stroke="#1c2430" stroke-width="1.4"/><text class="xs" x="449.0" y="214">12:00</text><line x1="662.5" y1="160" x2="662.5" y2="180" stroke="#1c2430" stroke-width="1.4"/><text class="xs" x="646.5" y="214">18:00</text><line x1="860.0" y1="160" x2="860.0" y2="180" stroke="#1c2430" stroke-width="1.4"/><text class="xs" x="844.0" y="214">24:00</text>
-  <circle cx="316.9" cy="170" r="7" fill="#c46b2c"/><text class="xs" x="300.9" y="142">home</text><circle cx="333.3" cy="170" r="7" fill="#2f6f4e"/><circle cx="399.2" cy="170" r="7" fill="#2f6f4e"/><circle cx="465.0" cy="170" r="7" fill="#2f6f4e"/><circle cx="530.8" cy="170" r="7" fill="#2f6f4e"/><circle cx="596.7" cy="170" r="7" fill="#2f6f4e"/>
+  <circle cx="316.9" cy="170" r="7" fill="#c46b2c"/><text class="xs" x="300.9" y="142">home</text><circle cx="333.3" cy="170" r="7" fill="#2f6f4e"/><circle cx="399.2" cy="170" r="7" fill="#2f6f4e"/><circle cx="465.0" cy="170" r="7" fill="#2f6f4e"/><circle cx="530.8" cy="170" r="7" fill="#2f6f4e"/><circle cx="596.7" cy="170" r="7" fill="#2f6f4e"/><circle cx="662.5" cy="170" r="7" fill="#2f6f4e"/>
 
   <rect x="70" y="250" width="240" height="90" rx="10" fill="#d7eadc" stroke="#2f6f4e" stroke-width="1.6"/>
   <text class="lb" x="88" y="278">Green: 90 deg turn</text>
-  <text class="l" x="88" y="302">About 30-40 s of stepping</text>
+  <text class="l" x="88" y="302">About 60 s at 4 RPM</text>
   <text class="l" x="88" y="322">Then coils off, deep sleep</text>
 
   <rect x="330" y="250" width="250" height="90" rx="10" fill="#f6e0cc" stroke="#c46b2c" stroke-width="1.6"/>

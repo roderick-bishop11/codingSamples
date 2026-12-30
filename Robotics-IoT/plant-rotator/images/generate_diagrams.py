@@ -64,7 +64,7 @@ def write(name, content):
 def hero():
     body = DEFS + f'''
   <text class="h" x="36" y="42">ESP32 plant rotator — v0 design</text>
-  <text class="s" x="36" y="66">Friction-drive lazy susan. Quarter-turns in daylight. Daily hall-sensor homing.</text>
+  <text class="s" x="36" y="66">Battery FireBeetle. Friction-drive lazy susan. Quarter-turns in daylight. Daily hall homing.</text>
 
   <rect x="36" y="96" width="150" height="200" rx="6" fill="#dceaf6" stroke="{BLUE}" stroke-width="2"/>
   <line x1="111" y1="96" x2="111" y2="296" stroke="{BLUE}" stroke-width="2"/>
@@ -94,10 +94,10 @@ def hero():
 
   {box(740, 110, 200, 190, CARD)}
   <text class="lb" x="756" y="136">Off-platter electronics</text>
-  <text class="l" x="756" y="162">ESP32 DevKit</text>
-  <text class="l" x="756" y="184">ULN2003 driver</text>
-  <text class="l" x="756" y="206">A3144 hall + magnet</text>
-  <text class="l" x="756" y="228">5 V USB adapter</text>
+  <text class="l" x="756" y="162">FireBeetle 2 ESP32-E</text>
+  <text class="l" x="756" y="184">2x 18650 + 5 V boost</text>
+  <text class="l" x="756" y="206">ULN2003 driver</text>
+  <text class="l" x="756" y="228">A3144 hall + magnet</text>
   <text class="xs" x="756" y="258">Mounted higher than</text>
   <text class="xs" x="756" y="274">the drip tray</text>
 '''
@@ -110,11 +110,11 @@ def block():
   <text class="s" x="32" y="62">Power, control, sense, and mechanics. Arrows show energy or information flow.</text>
 
   {box(40, 100, 180, 72, ORANGE_LT, ORANGE)}
-  <text class="lb" x="62" y="130">5 V USB adapter</text>
-  <text class="xs" x="78" y="150">2 A wall supply</text>
+  <text class="lb" x="58" y="130">2x 18650 parallel</text>
+  <text class="xs" x="70" y="150">~6000 mAh pack</text>
 
   {box(280, 100, 180, 72, BLUE_LT, BLUE)}
-  <text class="lb" x="304" y="130">ESP32-WROOM-32</text>
+  <text class="lb" x="292" y="130">FireBeetle 2 ESP32-E</text>
   <text class="xs" x="318" y="150">Wi-Fi, NTP, GPIO</text>
 
   {box(520, 100, 170, 72, BLUE_LT, BLUE)}
@@ -142,7 +142,7 @@ def block():
   <text class="xs" x="772" y="300">Pot + plant, 3 kg</text>
 
   <path d="M 220 136 L 278 136" stroke="{INK}" stroke-width="2" marker-end="url(#arrow)"/>
-  <text class="xs" x="232" y="128">5 V</text>
+  <text class="xs" x="228" y="128">VBAT</text>
   <path d="M 460 136 L 518 136" stroke="{INK}" stroke-width="2" marker-end="url(#arrow)"/>
   <text class="xs" x="468" y="128">IN1–IN4</text>
   <path d="M 690 136 L 748 136" stroke="{INK}" stroke-width="2" marker-end="url(#arrow)"/>
@@ -159,7 +159,7 @@ def block():
   <path d="M 750 286 L 692 286" stroke="{INK}" stroke-width="2" marker-end="url(#arrow)"/>
   <text class="xs" x="700" y="278">friction</text>
 
-  <text class="s" x="40" y="350">5 V from the adapter also feeds the ULN2003 board and the A3144. All grounds share one rail.</text>
+  <text class="s" x="40" y="350">Battery feeds the FireBeetle directly. A switched 5 V boost feeds the ULN2003 and A3144 only while moving.</text>
 '''
     write("system-block-diagram.svg", svg(960, 370, body, "System block diagram"))
 
@@ -167,31 +167,33 @@ def block():
 def wiring():
     body = DEFS + f'''
   <text class="h" x="28" y="38">Wiring diagram</text>
-  <text class="s" x="28" y="60">ESP32 DevKit, ULN2003, 28BYJ-48, A3144. Common ground. Hall powered from 5 V; signal pulled up to 3.3 V.</text>
+  <text class="s" x="28" y="60">FireBeetle 2 ESP32-E, switched 5 V boost, ULN2003, 28BYJ-48, A3144. Common ground. Hall pulled up to 3.3 V.</text>
 
-  {box(28, 84, 250, 470, BLUE_LT, BLUE, 12)}
-  <text class="lb" x="48" y="112">ESP32 DevKit</text>
-  <text class="xs" x="48" y="130">ESP32-WROOM-32</text>
-  <text class="pin" x="48" y="168">VIN / 5V      5 V in</text>
+  {box(28, 84, 250, 500, BLUE_LT, BLUE, 12)}
+  <text class="lb" x="48" y="112">FireBeetle 2 ESP32-E</text>
+  <text class="xs" x="48" y="130">DFR0654, ESP32-WROOM-32E</text>
+  <text class="pin" x="48" y="168">PH2.0         battery in</text>
   <text class="pin" x="48" y="192">GND           ground</text>
   <text class="pin" x="48" y="216">3V3           3.3 V out</text>
   <text class="pin" x="48" y="256">GPIO25        IN1</text>
   <text class="pin" x="48" y="280">GPIO26        IN2</text>
-  <text class="pin" x="48" y="304">GPIO32        IN3</text>
-  <text class="pin" x="48" y="328">GPIO33        IN4</text>
-  <text class="pin" x="48" y="368">GPIO27        HALL</text>
+  <text class="pin" x="48" y="304">GPIO16        IN3</text>
+  <text class="pin" x="48" y="328">GPIO17        IN4</text>
+  <text class="pin" x="48" y="368">GPIO4         HALL</text>
   <text class="xs" x="48" y="392">pinMode INPUT_PULLUP</text>
-  <text class="pin" x="48" y="428">GPIO21        SDA (v1)</text>
-  <text class="pin" x="48" y="452">GPIO22        SCL (v1)</text>
-  <text class="xs" x="48" y="500">USB for flash and serial logs</text>
-  <text class="xs" x="48" y="518">GPIO pins are 3.3 V only</text>
+  <text class="pin" x="48" y="424">GPIO13        BOOST EN</text>
+  <text class="pin" x="48" y="448">GPIO34        VBAT sense</text>
+  <text class="pin" x="48" y="480">GPIO21        SDA (v1)</text>
+  <text class="pin" x="48" y="504">GPIO22        SCL (v1)</text>
+  <text class="xs" x="48" y="540">USB-C charges the pack</text>
+  <text class="xs" x="48" y="558">GPIO27 is the user button</text>
 
   {box(360, 84, 250, 250, CARD, SLATE, 12)}
   <text class="lb" x="380" y="112">ULN2003 driver</text>
   <text class="pin" x="380" y="148">IN1   from GPIO25</text>
   <text class="pin" x="380" y="172">IN2   from GPIO26</text>
-  <text class="pin" x="380" y="196">IN3   from GPIO32</text>
-  <text class="pin" x="380" y="220">IN4   from GPIO33</text>
+  <text class="pin" x="380" y="196">IN3   from GPIO16</text>
+  <text class="pin" x="380" y="220">IN4   from GPIO17</text>
   <text class="pin" x="380" y="252">+     from 5 V rail</text>
   <text class="pin" x="380" y="276">-     from GND rail</text>
   <text class="xs" x="380" y="308">Keyed 5-pin motor socket</text>
@@ -208,17 +210,17 @@ def wiring():
   <text class="lb" x="380" y="388">A3144 hall switch</text>
   <text class="pin" x="380" y="416">1 VCC   from 5 V</text>
   <text class="pin" x="380" y="440">2 GND   from GND</text>
-  <text class="pin" x="380" y="464">3 OUT   to GPIO27</text>
+  <text class="pin" x="380" y="464">3 OUT   to GPIO4</text>
   <text class="xs" x="380" y="492">Open collector, needs pull-up</text>
   <text class="xs" x="380" y="510">Datasheet VCC min is 4.5 V</text>
   <text class="xs" x="380" y="528">South pole faces the marked side</text>
 
   {box(690, 280, 250, 130, ORANGE_LT, ORANGE, 12)}
-  <text class="lb" x="710" y="308">5 V 2 A adapter</text>
-  <text class="l" x="710" y="336">+5 V to ESP32 VIN</text>
-  <text class="l" x="710" y="358">+5 V to ULN2003 +</text>
-  <text class="l" x="710" y="380">+5 V to A3144 VCC</text>
-  <text class="l" x="710" y="402">GND is one common rail</text>
+  <text class="lb" x="710" y="308">Battery + 5 V boost</text>
+  <text class="l" x="710" y="336">Pack to FireBeetle PH2.0</text>
+  <text class="l" x="710" y="358">Boost 5 V to ULN2003 +</text>
+  <text class="l" x="710" y="380">Boost 5 V to A3144 VCC</text>
+  <text class="l" x="710" y="402">GPIO13 enables the boost</text>
 
   {box(690, 430, 250, 124, CARD, SLATE, 12)}
   <text class="lb" x="710" y="458">Pull-up options</text>
@@ -233,7 +235,7 @@ def wiring():
   <path d="M 610 160 L 688 150" stroke="{GREEN}" stroke-width="2" fill="none"/>
   <path d="M 278 368 L 358 464" stroke="{ORANGE}" stroke-width="2" fill="none"/>
 '''
-    write("wiring-diagram.svg", svg(970, 580, body, "Wiring diagram"))
+    write("wiring-diagram.svg", svg(970, 610, body, "Wiring diagram"))
 
 
 def mechanical():
@@ -281,10 +283,10 @@ def mechanical():
   <text class="xs" x="780" y="340">Spring / rubber band preload</text>
 
   {box(760, 140, 170, 120, CARD, SLATE)}
-  <text class="lb" x="776" y="166">ESP32 + driver</text>
+  <text class="lb" x="776" y="166">FireBeetle + pack</text>
   <text class="xs" x="776" y="190">Outside platter edge</text>
   <text class="xs" x="776" y="208">Above the saucer rim</text>
-  <text class="xs" x="776" y="226">Breadboard on a block</text>
+  <text class="xs" x="776" y="226">Boost, driver, breadboard</text>
   <line x1="845" y1="260" x2="845" y2="428" stroke="{SLATE}" stroke-width="2"/>
 '''
     write("mechanical-side-view.svg", svg(970, 530, body, "Mechanical side view"))
@@ -359,6 +361,7 @@ def timeline():
         (12.0, GREEN, "", 42),
         (14.0, GREEN, "", 42),
         (16.0, GREEN, "", 42),
+        (18.0, GREEN, "", 42),
     ]
     marks = []
     for hour, color, label, dy in events:
@@ -394,7 +397,7 @@ def timeline():
 
   {box(70, 250, 240, 90, GREEN_LT, GREEN)}
   <text class="lb" x="88" y="278">Green: 90 deg turn</text>
-  <text class="l" x="88" y="302">About 30-40 s of stepping</text>
+  <text class="l" x="88" y="302">About 60 s at 4 RPM</text>
   <text class="l" x="88" y="322">Then coils off, deep sleep</text>
 
   {box(330, 250, 250, 90, ORANGE_LT, ORANGE)}
@@ -441,6 +444,48 @@ def torque():
     write("torque-ratio.svg", svg(890, 430, body, "Torque and ratio diagram"))
 
 
+def power():
+    body = DEFS + f'''
+  <text class="h" x="28" y="38">Battery power path</text>
+  <text class="s" x="28" y="60">The pack feeds the FireBeetle all the time. The 5 V boost runs only while the motor or hall sensor is needed.</text>
+
+  {box(40, 110, 200, 90, ORANGE_LT, ORANGE)}
+  <text class="lb" x="62" y="146">2x 18650 parallel</text>
+  <text class="l" x="62" y="170">3.0-4.2 V, ~6000 mAh</text>
+
+  {box(320, 110, 220, 90, BLUE_LT, BLUE)}
+  <text class="lb" x="348" y="146">FireBeetle 2 ESP32-E</text>
+  <text class="l" x="348" y="170">Sleep ~13 uA after pad cut</text>
+
+  {box(620, 110, 220, 90, CARD, SLATE)}
+  <text class="lb" x="668" y="146">USB-C charge</text>
+  <text class="l" x="652" y="170">Onboard charger, 500 mA</text>
+
+  {box(40, 260, 200, 90, ORANGE_LT, ORANGE)}
+  <text class="lb" x="78" y="296">5 V boost</text>
+  <text class="l" x="62" y="320">EN from GPIO13</text>
+
+  {box(320, 260, 220, 90, GREEN_LT, GREEN)}
+  <text class="lb" x="360" y="296">ULN2003 + motor</text>
+  <text class="l" x="360" y="320">~240 mA while stepping</text>
+
+  {box(620, 260, 220, 90, CARD, SLATE)}
+  <text class="lb" x="668" y="296">A3144 hall</text>
+  <text class="l" x="668" y="320">~5 mA, only when homing</text>
+
+  <path d="M 240 155 L 318 155" stroke="{INK}" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 540 155 L 618 155" stroke="{INK}" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 140 200 L 140 258" stroke="{INK}" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 240 305 L 318 305" stroke="{INK}" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 540 305 L 618 305" stroke="{INK}" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 430 200 L 430 230 L 140 230 L 140 258" stroke="{BLUE}" stroke-width="2" fill="none"/>
+  <text class="xs" x="250" y="224">GPIO13 enable, pulled down in sleep</text>
+
+  <text class="s" x="40" y="390">Planning budget: about 60 mAh/day from the pack. 80% of 6000 mAh lasts about 80 days.</text>
+'''
+    write("power-path.svg", svg(880, 420, body, "Battery power path"))
+
+
 if __name__ == "__main__":
     hero()
     block()
@@ -449,3 +494,4 @@ if __name__ == "__main__":
     state_machine()
     timeline()
     torque()
+    power()

@@ -19,7 +19,7 @@
   </defs>
 
   <text class="h" x="36" y="42">ESP32 plant rotator — v0 design</text>
-  <text class="s" x="36" y="66">Friction-drive lazy susan. Quarter-turns in daylight. Daily hall-sensor homing.</text>
+  <text class="s" x="36" y="66">Battery FireBeetle. Friction-drive lazy susan. Quarter-turns in daylight. Daily hall homing.</text>
 
   <rect x="36" y="96" width="150" height="200" rx="6" fill="#dceaf6" stroke="#2b5f8a" stroke-width="2"/>
   <line x1="111" y1="96" x2="111" y2="296" stroke="#2b5f8a" stroke-width="2"/>
@@ -49,10 +49,10 @@
 
   <rect x="740" y="110" width="200" height="190" rx="10" fill="#fffdf8" stroke="#1c2430" stroke-width="1.6"/>
   <text class="lb" x="756" y="136">Off-platter electronics</text>
-  <text class="l" x="756" y="162">ESP32 DevKit</text>
-  <text class="l" x="756" y="184">ULN2003 driver</text>
-  <text class="l" x="756" y="206">A3144 hall + magnet</text>
-  <text class="l" x="756" y="228">5 V USB adapter</text>
+  <text class="l" x="756" y="162">FireBeetle 2 ESP32-E</text>
+  <text class="l" x="756" y="184">2x 18650 + 5 V boost</text>
+  <text class="l" x="756" y="206">ULN2003 driver</text>
+  <text class="l" x="756" y="228">A3144 hall + magnet</text>
   <text class="xs" x="756" y="258">Mounted higher than</text>
   <text class="xs" x="756" y="274">the drip tray</text>
 
