@@ -36,9 +36,9 @@ Samples are separated in folders by language, but this readme captures **concept
      
 
 ### Robotics, IoT, E&M
-    - IoT
-        - [Plant rotator](Robotics-IoT/plant-rotator/) — ESP32 lazy-susan turntable. v0 is the design whitepaper.
-    - Robotics
+- IoT
+  - [Plant rotator](Robotics-IoT/plant-rotator/) — ESP32 lazy-susan turntable. v0 is the design whitepaper.
+- Robotics
 
 
 ### DevOps & Sys admin
