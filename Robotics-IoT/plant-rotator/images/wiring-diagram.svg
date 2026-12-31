@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="970" height="610" viewBox="0 0 970 610" role="img" aria-label="Wiring diagram">
+  <title>Wiring diagram</title>
+  <rect width="970" height="610" fill="#f6f3ec"/>
+  <style>
+    text { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; fill: #1c2430; }
+    .h { font-size: 22px; font-weight: 700; }
+    .s { font-size: 13px; fill: #5b6570; }
+    .l { font-size: 13px; }
+    .lb { font-size: 13px; font-weight: 700; }
+    .xs { font-size: 11px; fill: #5b6570; }
+    .pin { font-size: 12px; font-family: "DejaVu Sans Mono", monospace; }
+  </style>
+  
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1c2430"/>
+    </marker>
+  </defs>
+
+  <text class="h" x="28" y="38">Wiring diagram</text>
+  <text class="s" x="28" y="60">FireBeetle 2 ESP32-E, switched 5 V boost, ULN2003, 28BYJ-48, A3144. Common ground. Hall pulled up to 3.3 V.</text>
+
+  <rect x="28" y="84" width="250" height="500" rx="12" fill="#d6e4f0" stroke="#2b5f8a" stroke-width="1.6"/>
+  <text class="lb" x="48" y="112">FireBeetle 2 ESP32-E</text>
+  <text class="xs" x="48" y="130">DFR0654, ESP32-WROOM-32E</text>
+  <text class="pin" x="48" y="168">PH2.0         battery in</text>
+  <text class="pin" x="48" y="192">GND           ground</text>
+  <text class="pin" x="48" y="216">3V3           3.3 V out</text>
+  <text class="pin" x="48" y="256">GPIO25        IN1</text>
+  <text class="pin" x="48" y="280">GPIO26        IN2</text>
+  <text class="pin" x="48" y="304">GPIO16        IN3</text>
+  <text class="pin" x="48" y="328">GPIO17        IN4</text>
+  <text class="pin" x="48" y="368">GPIO4         HALL</text>
+  <text class="xs" x="48" y="392">pinMode INPUT_PULLUP</text>
+  <text class="pin" x="48" y="424">GPIO13        BOOST EN</text>
+  <text class="pin" x="48" y="448">GPIO34        VBAT sense</text>
+  <text class="pin" x="48" y="480">GPIO21        SDA (v1)</text>
+  <text class="pin" x="48" y="504">GPIO22        SCL (v1)</text>
+  <text class="xs" x="48" y="540">USB-C charges the pack</text>
+  <text class="xs" x="48" y="558">GPIO27 is the user button</text>
+
+  <rect x="360" y="84" width="250" height="250" rx="12" fill="#fffdf8" stroke="#3d4a57" stroke-width="1.6"/>
+  <text class="lb" x="380" y="112">ULN2003 driver</text>
+  <text class="pin" x="380" y="148">IN1   from GPIO25</text>
+  <text class="pin" x="380" y="172">IN2   from GPIO26</text>
+  <text class="pin" x="380" y="196">IN3   from GPIO16</text>
+  <text class="pin" x="380" y="220">IN4   from GPIO17</text>
+  <text class="pin" x="380" y="252">+     from 5 V rail</text>
+  <text class="pin" x="380" y="276">-     from GND rail</text>
+  <text class="xs" x="380" y="308">Keyed 5-pin motor socket</text>
+
+  <rect x="690" y="84" width="250" height="170" rx="12" fill="#d7eadc" stroke="#2f6f4e" stroke-width="1.6"/>
+  <text class="lb" x="710" y="112">28BYJ-48</text>
+  <text class="l" x="710" y="140">5-wire unipolar stepper</text>
+  <text class="l" x="710" y="162">Red = +5 V common</text>
+  <text class="l" x="710" y="184">Blue, pink, yellow, orange</text>
+  <text class="xs" x="710" y="214">Do not power from 3V3</text>
+  <text class="xs" x="710" y="232">About 200–250 mA while stepping</text>
+
+  <rect x="360" y="360" width="250" height="194" rx="12" fill="#f6e0cc" stroke="#c46b2c" stroke-width="1.6"/>
+  <text class="lb" x="380" y="388">A3144 hall switch</text>
+  <text class="pin" x="380" y="416">1 VCC   from 5 V</text>
+  <text class="pin" x="380" y="440">2 GND   from GND</text>
+  <text class="pin" x="380" y="464">3 OUT   to GPIO4</text>
+  <text class="xs" x="380" y="492">Open collector, needs pull-up</text>
+  <text class="xs" x="380" y="510">Datasheet VCC min is 4.5 V</text>
+  <text class="xs" x="380" y="528">South pole faces the marked side</text>
+
+  <rect x="690" y="280" width="250" height="130" rx="12" fill="#f6e0cc" stroke="#c46b2c" stroke-width="1.6"/>
+  <text class="lb" x="710" y="308">Battery + 5 V boost</text>
+  <text class="l" x="710" y="336">Pack to FireBeetle PH2.0</text>
+  <text class="l" x="710" y="358">Boost 5 V to ULN2003 +</text>
+  <text class="l" x="710" y="380">Boost 5 V to A3144 VCC</text>
+  <text class="l" x="710" y="402">GPIO13 enables the boost</text>
+
+  <rect x="690" y="430" width="250" height="124" rx="12" fill="#fffdf8" stroke="#3d4a57" stroke-width="1.6"/>
+  <text class="lb" x="710" y="458">Pull-up options</text>
+  <text class="l" x="710" y="484">ESP32 internal pull-up, or</text>
+  <text class="l" x="710" y="506">10 kOhm from OUT to 3V3</text>
+  <text class="xs" x="710" y="530">Never pull the ESP32 pin to 5 V</text>
+
+  <path d="M 278 256 L 358 148" stroke="#2b5f8a" stroke-width="2" fill="none"/>
+  <path d="M 278 280 L 358 172" stroke="#2b5f8a" stroke-width="2" fill="none"/>
+  <path d="M 278 304 L 358 196" stroke="#2b5f8a" stroke-width="2" fill="none"/>
+  <path d="M 278 328 L 358 220" stroke="#2b5f8a" stroke-width="2" fill="none"/>
+  <path d="M 610 160 L 688 150" stroke="#2f6f4e" stroke-width="2" fill="none"/>
+  <path d="M 278 368 L 358 464" stroke="#c46b2c" stroke-width="2" fill="none"/>
+
+</svg>

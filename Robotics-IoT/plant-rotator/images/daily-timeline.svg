@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="400" viewBox="0 0 900 400" role="img" aria-label="Daily timeline of turns">
+  <title>Daily timeline of turns</title>
+  <rect width="900" height="400" fill="#f6f3ec"/>
+  <style>
+    text { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; fill: #1c2430; }
+    .h { font-size: 22px; font-weight: 700; }
+    .s { font-size: 13px; fill: #5b6570; }
+    .l { font-size: 13px; }
+    .lb { font-size: 13px; font-weight: 700; }
+    .xs { font-size: 11px; fill: #5b6570; }
+    .pin { font-size: 12px; font-family: "DejaVu Sans Mono", monospace; }
+  </style>
+  
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1c2430"/>
+    </marker>
+  </defs>
+
+  <text class="h" x="28" y="38">Daily timeline</text>
+  <text class="s" x="28" y="60">Example civil day. Turns only in the daylight window. One home seek. Night is deep sleep.</text>
+
+  <rect x="70" y="120" width="246.9" height="50" fill="#d9dde3"/>
+  <rect x="316.9" y="120" width="345.6" height="50" fill="#f3e3b0"/>
+  <rect x="662.5" y="120" width="197.5" height="50" fill="#d9dde3"/>
+  <text class="xs" x="140" y="150">night sleep</text>
+  <text class="lb" x="430" y="150">daylight window</text>
+  <text class="xs" x="730" y="150">night sleep</text>
+  <line x1="70" y1="170" x2="860" y2="170" stroke="#1c2430" stroke-width="2"/>
+  <line x1="70.0" y1="160" x2="70.0" y2="180" stroke="#1c2430" stroke-width="1.4"/><text class="xs" x="54.0" y="214">00:00</text><line x1="267.5" y1="160" x2="267.5" y2="180" stroke="#1c2430" stroke-width="1.4"/><text class="xs" x="251.5" y="214">06:00</text><line x1="465.0" y1="160" x2="465.0" y2="180" stroke="#1c2430" stroke-width="1.4"/><text class="xs" x="449.0" y="214">12:00</text><line x1="662.5" y1="160" x2="662.5" y2="180" stroke="#1c2430" stroke-width="1.4"/><text class="xs" x="646.5" y="214">18:00</text><line x1="860.0" y1="160" x2="860.0" y2="180" stroke="#1c2430" stroke-width="1.4"/><text class="xs" x="844.0" y="214">24:00</text>
+  <circle cx="316.9" cy="170" r="7" fill="#c46b2c"/><text class="xs" x="300.9" y="142">home</text><circle cx="333.3" cy="170" r="7" fill="#2f6f4e"/><circle cx="399.2" cy="170" r="7" fill="#2f6f4e"/><circle cx="465.0" cy="170" r="7" fill="#2f6f4e"/><circle cx="530.8" cy="170" r="7" fill="#2f6f4e"/><circle cx="596.7" cy="170" r="7" fill="#2f6f4e"/><circle cx="662.5" cy="170" r="7" fill="#2f6f4e"/>
+
+  <rect x="70" y="250" width="240" height="90" rx="10" fill="#d7eadc" stroke="#2f6f4e" stroke-width="1.6"/>
+  <text class="lb" x="88" y="278">Green: 90 deg turn</text>
+  <text class="l" x="88" y="302">About 60 s at 4 RPM</text>
+  <text class="l" x="88" y="322">Then coils off, deep sleep</text>
+
+  <rect x="330" y="250" width="250" height="90" rx="10" fill="#f6e0cc" stroke="#c46b2c" stroke-width="1.6"/>
+  <text class="lb" x="348" y="278">Orange: daily re-home</text>
+  <text class="l" x="348" y="302">Creep until magnet trips hall</text>
+  <text class="l" x="348" y="322">Cancels friction-drive slip</text>
+
+  <rect x="600" y="250" width="250" height="90" rx="10" fill="#fffdf8" stroke="#3d4a57" stroke-width="1.6"/>
+  <text class="lb" x="618" y="278">Grey: no motion</text>
+  <text class="l" x="618" y="302">Plant stays put overnight</text>
+  <text class="l" x="618" y="322">Wake only for the next slot</text>
+
+  <text class="s" x="70" y="372">Window hours are config, not astronomy, in v0. v1 can use a BH1750 so a dark afternoon skips the turn.</text>
+
+</svg>

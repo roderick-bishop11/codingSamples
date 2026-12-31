@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="420" viewBox="0 0 880 420" role="img" aria-label="Battery power path">
+  <title>Battery power path</title>
+  <rect width="880" height="420" fill="#f6f3ec"/>
+  <style>
+    text { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; fill: #1c2430; }
+    .h { font-size: 22px; font-weight: 700; }
+    .s { font-size: 13px; fill: #5b6570; }
+    .l { font-size: 13px; }
+    .lb { font-size: 13px; font-weight: 700; }
+    .xs { font-size: 11px; fill: #5b6570; }
+    .pin { font-size: 12px; font-family: "DejaVu Sans Mono", monospace; }
+  </style>
+  
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1c2430"/>
+    </marker>
+  </defs>
+
+  <text class="h" x="28" y="38">Battery power path</text>
+  <text class="s" x="28" y="60">The pack feeds the FireBeetle all the time. The 5 V boost runs only while the motor or hall sensor is needed.</text>
+
+  <rect x="40" y="110" width="200" height="90" rx="10" fill="#f6e0cc" stroke="#c46b2c" stroke-width="1.6"/>
+  <text class="lb" x="62" y="146">2x 18650 parallel</text>
+  <text class="l" x="62" y="170">3.0-4.2 V, ~6000 mAh</text>
+
+  <rect x="320" y="110" width="220" height="90" rx="10" fill="#d6e4f0" stroke="#2b5f8a" stroke-width="1.6"/>
+  <text class="lb" x="348" y="146">FireBeetle 2 ESP32-E</text>
+  <text class="l" x="348" y="170">Sleep ~13 uA after pad cut</text>
+
+  <rect x="620" y="110" width="220" height="90" rx="10" fill="#fffdf8" stroke="#3d4a57" stroke-width="1.6"/>
+  <text class="lb" x="668" y="146">USB-C charge</text>
+  <text class="l" x="652" y="170">Onboard charger, 500 mA</text>
+
+  <rect x="40" y="260" width="200" height="90" rx="10" fill="#f6e0cc" stroke="#c46b2c" stroke-width="1.6"/>
+  <text class="lb" x="78" y="296">5 V boost</text>
+  <text class="l" x="62" y="320">EN from GPIO13</text>
+
+  <rect x="320" y="260" width="220" height="90" rx="10" fill="#d7eadc" stroke="#2f6f4e" stroke-width="1.6"/>
+  <text class="lb" x="360" y="296">ULN2003 + motor</text>
+  <text class="l" x="360" y="320">~240 mA while stepping</text>
+
+  <rect x="620" y="260" width="220" height="90" rx="10" fill="#fffdf8" stroke="#3d4a57" stroke-width="1.6"/>
+  <text class="lb" x="668" y="296">A3144 hall</text>
+  <text class="l" x="668" y="320">~5 mA, only when homing</text>
+
+  <path d="M 240 155 L 318 155" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 540 155 L 618 155" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 140 200 L 140 258" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 240 305 L 318 305" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 540 305 L 618 305" stroke="#1c2430" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 430 200 L 430 230 L 140 230 L 140 258" stroke="#2b5f8a" stroke-width="2" fill="none"/>
+  <text class="xs" x="250" y="224">GPIO13 enable, pulled down in sleep</text>
+
+  <text class="s" x="40" y="390">Planning budget: about 60 mAh/day from the pack. 80% of 6000 mAh lasts about 80 days.</text>
+
+</svg>

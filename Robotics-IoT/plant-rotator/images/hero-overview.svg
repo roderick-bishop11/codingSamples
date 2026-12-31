@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="970" height="360" viewBox="0 0 970 360" role="img" aria-label="Plant rotator overview">
+  <title>Plant rotator overview</title>
+  <rect width="970" height="360" fill="#f6f3ec"/>
+  <style>
+    text { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; fill: #1c2430; }
+    .h { font-size: 22px; font-weight: 700; }
+    .s { font-size: 13px; fill: #5b6570; }
+    .l { font-size: 13px; }
+    .lb { font-size: 13px; font-weight: 700; }
+    .xs { font-size: 11px; fill: #5b6570; }
+    .pin { font-size: 12px; font-family: "DejaVu Sans Mono", monospace; }
+  </style>
+  
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1c2430"/>
+    </marker>
+  </defs>
+
+  <text class="h" x="36" y="42">ESP32 plant rotator — v0 design</text>
+  <text class="s" x="36" y="66">Battery FireBeetle. Friction-drive lazy susan. Quarter-turns in daylight. Daily hall homing.</text>
+
+  <rect x="36" y="96" width="150" height="200" rx="6" fill="#dceaf6" stroke="#2b5f8a" stroke-width="2"/>
+  <line x1="111" y1="96" x2="111" y2="296" stroke="#2b5f8a" stroke-width="2"/>
+  <line x1="36" y1="196" x2="186" y2="196" stroke="#2b5f8a" stroke-width="2"/>
+  <text class="lb" x="58" y="322">Window light</text>
+  <path d="M 196 196 L 248 196" stroke="#b8860b" stroke-width="3" marker-end="url(#arrow)"/>
+
+  <ellipse cx="430" cy="248" rx="150" ry="40" fill="#e7d7b8" stroke="#1c2430" stroke-width="1.6"/>
+  <ellipse cx="430" cy="234" rx="150" ry="40" fill="#f0e2c4" stroke="#1c2430" stroke-width="1.6"/>
+  <ellipse cx="430" cy="234" rx="78" ry="18" fill="#c9b48a" stroke="#3d4a57" stroke-width="1.2"/>
+  <path d="M 392 168 L 404 226 L 456 226 L 468 168 Z" fill="#c46b2c" stroke="#1c2430" stroke-width="1.4"/>
+  <ellipse cx="430" cy="168" rx="40" ry="10" fill="#a85722" stroke="#1c2430" stroke-width="1.2"/>
+  <path d="M 430 168 C 430 130, 400 118, 392 96" fill="none" stroke="#2f6f4e" stroke-width="3"/>
+  <path d="M 430 150 C 450 128, 478 126, 492 108" fill="none" stroke="#2f6f4e" stroke-width="3"/>
+  <ellipse cx="388" cy="92" rx="16" ry="9" fill="#d7eadc" stroke="#2f6f4e"/>
+  <ellipse cx="496" cy="104" rx="16" ry="9" fill="#d7eadc" stroke="#2f6f4e"/>
+  <ellipse cx="430" cy="86" rx="14" ry="10" fill="#d7eadc" stroke="#2f6f4e"/>
+  <text class="lb" x="372" y="318">Lazy susan + pot</text>
+  <text class="xs" x="368" y="336">Design load 3 kg</text>
+
+  <circle cx="598" cy="234" r="22" fill="#333" stroke="#1c2430"/>
+  <circle cx="598" cy="234" r="10" fill="#888"/>
+  <rect x="628" y="212" width="78" height="44" rx="6" fill="#d6e4f0" stroke="#2b5f8a" stroke-width="1.6"/>
+  <text class="xs" x="638" y="238">28BYJ-48</text>
+  <text class="lb" x="590" y="318">Friction drive</text>
+  <text class="xs" x="578" y="336">Pulley + O-ring tire</text>
+
+  <rect x="740" y="110" width="200" height="190" rx="10" fill="#fffdf8" stroke="#1c2430" stroke-width="1.6"/>
+  <text class="lb" x="756" y="136">Off-platter electronics</text>
+  <text class="l" x="756" y="162">FireBeetle 2 ESP32-E</text>
+  <text class="l" x="756" y="184">2x 18650 + 5 V boost</text>
+  <text class="l" x="756" y="206">ULN2003 driver</text>
+  <text class="l" x="756" y="228">A3144 hall + magnet</text>
+  <text class="xs" x="756" y="258">Mounted higher than</text>
+  <text class="xs" x="756" y="274">the drip tray</text>
+
+</svg>
