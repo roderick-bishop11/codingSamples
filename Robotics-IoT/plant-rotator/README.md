@@ -7,7 +7,7 @@ Battery-powered ESP32 lazy-susan turntable that quarter-turns a houseplant in da
 ![Plant rotator overview](images/hero-overview.png)
 
 - [Whitepaper](WHITEPAPER.md) — requirements, wiring, torque math, firmware plan, power budget
-- [BOM](BOM.md) — owned vs to-buy, cart and rough battery prices
+- [BOM](BOM.md) — owned vs to-buy, purchase links, and pack prices
 
 Planning budget: about **59 mAh/day**, about **80 days** from 80% of a 6000 mAh pack.
 

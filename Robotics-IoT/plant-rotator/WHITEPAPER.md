@@ -534,6 +534,8 @@ A DevKit at 8 mA sleep would spend 192 mAh/day before the motor moved.
 
 Preferred: MT3608 module with the EN pin brought out, set to 5.0 V with a meter **before** the motor is connected. GPIO13 drives EN. 100 kΩ EN to GND.
 
+The Eiechip 10-pack on the [BOM](BOM.md) listing shows no EN pin broken out (only VIN+/VIN-/OUT+/OUT-). Find the EN pad on the board, or use another way to gate power.
+
 MT3608 quiescent current is about 100–200 µA even with no load. Left on for 24 h that is about 4 mAh/day, small next to motion, but the A3144 on that same rail is not small. Switch the whole 5 V rail off.
 
 If EN is tied to VIN on the module, switch the 5 V output with a P-channel MOSFET or a load switch from GPIO13.
@@ -620,34 +622,34 @@ v1 after soak: BH1750 skip-if-dark, then a status page or Home Assistant.
 
 ## 12. Bill of materials
 
-Cart prices. Multi-packs leave spares. Owned parts cost nothing new.
+Pack prices checked Dec 30, 2026. Multi-packs leave spares. Owned parts cost nothing new. Purchase links live in [BOM.md](BOM.md).
 
 | Item | Purpose | Status | Pack cost |
 | --- | --- | --- | --- |
-| DFRobot FireBeetle 2 ESP32-E, DFR0654-F with headers | Field controller, charger, battery jack | To buy | ~$9.90 |
-| Protected 18650 Li-ion, ~3000 mAh, 2 cells | Parallel pack, ~6000 mAh | To buy | ~$20 |
-| 2×18650 parallel holder | Pack mechanics | To buy | ~$2 |
-| PH2.0 pigtail | Holder to FireBeetle jack | To buy | ~$1 |
-| MT3608 boost module, EN accessible | 5 V for motor and hall | To buy | ~$2 |
-| 100 kΩ resistor | Boost EN pull-down | To buy | ~$0 |
+| DFRobot FireBeetle 2 ESP32-E, DFR0654-F with headers | Field controller, charger, battery jack | To buy | $9.90 |
+| Protected 18650 Li-ion, Samsung 35E 3500 mAh, 2 cells | Parallel pack | To buy | $23.98 |
+| 2×18650 holder, DORHEA 6-pack with pins | Pack mechanics; wire slots in parallel | To buy | $6.64 |
+| PH2.0 pigtail, 20-set | Holder to FireBeetle jack | To buy | $6.99 |
+| MT3608 boost module, Eiechip 10-pack | 5 V for motor and hall | To buy | $11.99 |
+| 100 kΩ resistor, 100-pack | Boost EN pull-down | To buy | $3.99 |
 | ESP32-WROOM-32 DevKit | Wall-powered alternative | Owned | — |
 | Lazy susan, 10–12 in | Platter | Owned (Goodwill) | — |
 | Wood block and screws | Motor mount | Owned / shop | — |
 | 28BYJ-48 + ULN2003, 5-pack | Drive | To buy | $14.79 |
-| A3144, 5-pack | Home sensor, bare chip | To buy | $6.29 |
+| A3144, 5-pack | Home sensor modules | To buy | $6.29 |
 | 6×3 mm neodymium magnets, 60-pack | Home target | To buy | $6.99 |
 | GT2 20T pulley, 5 mm bore, 5-pack | Drive wheel hub | To buy | $6.99 |
 | NBR O-ring kit (12×3, 13×3, 14×2.5, 16×2) | Tire | To buy | $5.99 |
 | Dupont jumper kit | Breadboard wiring | To buy | $5.97 |
 | 400-point breadboard, 3-pack | Prototype wiring | To buy | $6.59 |
-| 5 V USB adapter or USB-C charger | Charge the pack; also feeds the wall DevKit | To buy | $6.99 |
+| 5 V USB adapter, 2-pack | Charge the pack; also feeds the wall DevKit | To buy | $6.99 |
 | 8 in plant saucer, 6-pack | Drip tray | To buy | $8.99 |
-| BH1750, 3-pack | Optional v1 light sensor | Bought, unused in v0 | $8.09 |
+| BH1750, 3-pack | Optional v1 light sensor | Optional (v1) | $8.09 |
 | 10 kΩ resistor | Optional hall pull-up | Optional | ~$0 |
 
-Original motion cart: **$69.59**. Battery add-on, rough: **$35**. Field to-buy without BH1750: about **$105**. With BH1750: about **$113**. One of each active part is used; the rest are spares.
+Motion cart: **$69.59**. Battery add-on: **$63.49**. Field to-buy without BH1750: **$133.08**. With BH1750: **$141.17**. One of each active part is used; the rest are spares.
 
-A separate [BOM.md](BOM.md) repeats this table for the folder README.
+The Eiechip MT3608 listing shows no EN pin broken out. The EN pull-down plan needs the EN pad found on the board or another way to gate power. See [BOM.md](BOM.md).
 
 ---
 
