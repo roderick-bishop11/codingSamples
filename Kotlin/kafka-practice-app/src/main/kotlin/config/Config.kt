@@ -30,7 +30,7 @@ private val CONSUMER_KEYS = listOf(
     "value.deserializer",
     "auto.offset.reset",
     "enable.auto.commit",
-    "idle-polls.max"
+    "idle.polls.max"
 
 )
 

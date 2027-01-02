@@ -42,6 +42,9 @@ class SimpleConsumerTest {
         setProperty("value.deserializer", "org.apache.kafka.common.serialization.StringDeserializer")
         setProperty("auto.offset.reset", "latest")
         setProperty("idle.polls.max", "2")
+        setProperty("retries.backoff.min", "1")
+        setProperty("retries.backoff.max", "3")
+        setProperty("retries.max", "3")
     }
 
     private fun mockConsumer() = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
@@ -245,7 +248,7 @@ class SimpleConsumerTest {
 
         val messages = logs.messages()
         assertTrue{
-            messages.any(){message -> message.contains("something")}
+            messages.any(){message -> message.contains("shutdown")}
         }
         assertTrue(mockConsumer.closed())
     }
