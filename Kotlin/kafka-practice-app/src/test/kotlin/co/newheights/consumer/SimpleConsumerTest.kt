@@ -423,3 +423,4 @@ class SimpleConsumerTest {
         assertTrue(mockConsumer.closed())
     }
 }
+
