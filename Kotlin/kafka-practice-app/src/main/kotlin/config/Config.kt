@@ -29,6 +29,9 @@ private val CONSUMER_KEYS = listOf(
     "key.deserializer",
     "value.deserializer",
     "auto.offset.reset",
+    "enable.auto.commit",
+    "idle-polls.max"
+
 )
 
 private val PRODUCER_KEYS = listOf(
