@@ -39,12 +39,10 @@ open class RecordingService: ConsumedMessageService(){
 
     override fun sendToDlq(record: ConsumerRecord<String, String>, reason: String) {
         recordsSentToDLQ+=record
-        super.sendToDlq(record, reason)
     }
 
     override fun sendToRetry(record: ConsumerRecord<String, String>, reason: Throwable) {
         recordsSentToRetries+=record
-        super.sendToRetry(record, reason)
     }
 }
 
@@ -63,6 +61,13 @@ class SimpleConsumerTest {
         setProperty("retries.backoff.min", "1")
         setProperty("retries.backoff.max", "3")
         setProperty("retries.max", "3")
+        setProperty("retries.topic.max", "3")
+        setProperty("topic.retries.name", "some-topic-retries")
+        setProperty("topic.dlq.name", "some-topic-dlq")
+        setProperty("circuit.failure.threshold", "50")
+        setProperty("downstream.timeout.ms", "2000")
+        setProperty("key.serializer", "org.apache.kafka.common.serialization.StringSerializer")
+        setProperty("value.serializer", "org.apache.kafka.common.serialization.StringSerializer")
     }
 
     private fun mockConsumer() = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
@@ -305,16 +310,11 @@ class SimpleConsumerTest {
         assertEquals(
             setOf(
                 "bootstrap.servers",
-                "topic.name",
                 "group.id",
                 "key.deserializer",
                 "value.deserializer",
                 "auto.offset.reset",
                 "enable.auto.commit",
-                "idle.polls.max",
-                "retries.max",
-                "retries.backoff.min",
-                "retries.backoff.max"
             ),
             config.stringPropertyNames(),
         )
@@ -326,7 +326,6 @@ class SimpleConsumerTest {
     fun consumerConfigCarriesValuesFromTheSourceProperties() {
         val config = consumerConfig(validConfig())
         assertEquals("localhost:9092", config.requireString("bootstrap.servers"))
-        assertEquals("some-topic", config.requireString("topic.name"))
         assertEquals("some-group", config.requireString("group.id"))
         assertEquals("latest", config.requireString("auto.offset.reset"))
         assertTrue(config.requireString("key.deserializer").endsWith("StringDeserializer"))
@@ -334,11 +333,11 @@ class SimpleConsumerTest {
     }
 
     @Test
-    fun consumerConfigRejectsBlankTopic() {
+    fun consumerConfigRejectsBlankGroup() {
         val source = validConfig()
-        source.apply { setProperty("topic.name", "   ") }
+        source.apply { setProperty("group.id", "   ") }
         val result = assertFailsWith<IllegalArgumentException> { consumerConfig(source) }
-        assertTrue(result.message!!.contains("topic.name"))
+        assertTrue(result.message!!.contains("group.id"))
     }
 
     @Test
@@ -420,6 +419,83 @@ class SimpleConsumerTest {
         consumer.runPollLoop()
         assertEquals(3, attempts)
         assertEquals(1, service.recordsSentToRetries.size)
+        assertTrue(mockConsumer.closed())
+    }
+
+    @Test
+    fun `duplicate event id is processed once`() {
+        val payload = JsonGenerator().generateData(1).first().toString()
+        val first = ConsumerRecord("some-topic", 0, 0L, "key1", payload)
+        val second = ConsumerRecord("some-topic", 0, 1L, "key1", payload)
+        val service = RecordingService()
+        val mockConsumer = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
+        mockConsumer.queueRecords(first, second)
+        val consumer = SimpleConsumer(validConfig(), { mockConsumer }, validator, service, sleeper = { })
+        consumer.runPollLoop()
+        assertEquals(1, service.recordsSentToService.size)
+    }
+
+    @Test
+    fun `open circuit routes to retry without calling downstream`() {
+        val breaker = co.newheights.service.CircuitBreaker(failureThreshold = 1, openDuration = java.time.Duration.ofMinutes(1))
+        breaker.onFailure()
+        val service = RecordingService()
+        val rec = ConsumerRecord("some-topic", 0, 0L, "key1", JsonGenerator().generateData(1).first().toString())
+        val mockConsumer = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
+        mockConsumer.queueRecords(rec)
+        val consumer = SimpleConsumer(
+            validConfig(),
+            { mockConsumer },
+            validator,
+            service,
+            sleeper = { },
+            breaker = breaker,
+        )
+        consumer.runPollLoop()
+        assertEquals(0, service.recordsSentToService.size)
+        assertEquals(1, service.recordsSentToRetries.size)
+    }
+
+    @Test
+    fun `retry topic sends to dlq after max attempts`() {
+        val service = object : RecordingService() {
+            override fun doSomething(record: ConsumerRecord<String, String>) {
+                throw org.apache.kafka.common.errors.TimeoutException("still failing")
+            }
+        }
+        val rec = ConsumerRecord("some-topic-retries", 0, 0L, "key1", JsonGenerator().generateData(1).first().toString())
+        rec.headers().add("x-attempt", "3".toByteArray())
+        rec.headers().add("x-original-topic", "some-topic".toByteArray())
+        val mockConsumer = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
+        mockConsumer.queueRecords(rec)
+        val consumer = SimpleConsumer(validConfig(), { mockConsumer }, validator, service, sleeper = { })
+        consumer.runRetryPollLoop()
+        assertEquals(1, service.recordsSentToDLQ.size)
+        assertEquals(0, service.recordsSentToRetries.size)
+    }
+
+    @Test
+    fun `retry send failure does not commit offsets`() {
+        val service = object : ConsumedMessageService() {
+            override fun doSomething(record: ConsumerRecord<String, String>) {
+                throw org.apache.kafka.common.errors.TimeoutException("always fails")
+            }
+            override fun sendToRetry(record: ConsumerRecord<String, String>, reason: Throwable) {
+                throw RuntimeException("broker unavailable")
+            }
+        }
+        val rec = ConsumerRecord("some-topic", 0, 0L, "key1", JsonGenerator().generateData(1).first().toString())
+        var committed = false
+        val mockConsumer = object : MockConsumer<String, String>(OffsetResetStrategy.EARLIEST) {
+            override fun commitSync(offsets: MutableMap<TopicPartition, org.apache.kafka.clients.consumer.OffsetAndMetadata>) {
+                committed = true
+                super.commitSync(offsets)
+            }
+        }
+        mockConsumer.queueRecords(rec)
+        val consumer = SimpleConsumer(validConfig(), { mockConsumer }, validator, service, sleeper = { })
+        assertFailsWith<RuntimeException> { consumer.runPollLoop() }
+        assertFalse(committed)
         assertTrue(mockConsumer.closed())
     }
 }

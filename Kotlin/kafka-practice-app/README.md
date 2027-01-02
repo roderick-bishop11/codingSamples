@@ -8,9 +8,9 @@ This application, `kafka-practice-app` walks through ideas relating to kafka tha
 
 # core concepts
 - schema validation ✅
-- resilient consumer
-- dead letter queue
-- retry
+- resilient consumer ✅
+- dead letter queue ✅
+- retry ✅
 
 
 
@@ -38,8 +38,9 @@ Prerequisites: Docker Desktop running, JDK 24 (`sdk default java 24.0.2-oracle` 
    ```bash
    ./gradlew test
    ```
+   Unit tests do not need a broker. `ResilientConsumerIT` starts Kafka (`confluentinc/cp-kafka:7.8.0`, KRaft) with Testcontainers and needs Docker. If Docker is missing, that class is skipped.
 
-4. Run the application (generates 25 random `FinanceEvent` payloads, produces them to `finance-events`, then consumes and prints each record):
+4. Run the application (generates 25 random `FinanceEvent` payloads, produces them to `finance-events`, then consumes the main topic and the retry topic):
    ```bash
    ./gradlew run
    ```
@@ -49,15 +50,13 @@ Prerequisites: Docker Desktop running, JDK 24 (`sdk default java 24.0.2-oracle` 
    docker compose down
    ```
 
+The consumer is at-least-once: offsets are committed only after the record is processed or handed to retry/DLQ, and the producer is flushed first. A crash between those steps can redeliver. Processing is keyed on the event `id` in an in-memory store so a redelivery in the same process is not applied twice. Swap `ProcessedEventStore` if you need that to survive restarts.
+
 
 todo:
-- pool loop
 - extend the consumer to produce to outbox table in local relational db instance
-- resilient consumer
-- dead letter queue
-- retry
 - redefine this as a mono-repo
 - build a transformer app -> a scenario where we have to produce to a new topic after changing something about the data. 
 - build an outbox publisher app for outbox pattern. 
   - simpleConsumer -> transformer -> outbox -> outbox publisher -> topic #2  -> consumer 2 -> outbox_table2
-- build integration tests self-contained within the monorepo
+- persist the dedupe store
