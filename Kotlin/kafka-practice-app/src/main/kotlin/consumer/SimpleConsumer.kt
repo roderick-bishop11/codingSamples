@@ -15,6 +15,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.net.SocketTimeoutException
 import java.time.Duration
+
 import java.util.Properties
 
 class SimpleConsumer(
@@ -22,14 +23,7 @@ class SimpleConsumer(
     private val consumerFactory: (Properties) -> Consumer<String, String> = { KafkaConsumer<String, String>(it) },
     private val validator: FinanceEventValidator = FinanceEventValidator(),
     private val service: ConsumedMessageService = ConsumedMessageService(),
-    private val deadLetterHandler: (ConsumerRecord<String, String>, Throwable) -> Unit =
-        { record, reason ->
-            // Default: log and drop. Replace with a producer call to send to DLQ.
-            LoggerFactory.getLogger(SimpleConsumer::class.java).error(
-                "DLQ: key=${record.key()}, partition=${record.partition()}, offset=${record.offset()}, " +
-                    "reason=${reason.message}"
-            )
-        },
+    private val sleeper: (Duration) -> Unit = { Thread.sleep(it.toMillis()) },
 ) {
     val log: Logger = LoggerFactory.getLogger(SimpleConsumer::class.java)
 
@@ -83,21 +77,32 @@ class SimpleConsumer(
                             maxAttempts = maxAttempts,
                             initialBackoff = initialBackoff,
                             maxBackoff = maxBackoff,
+                            sleeper = sleeper,
                             block = { attempt -> processRecord(record) }
                         )
                         if (!handled) {
                             log.info(
                                 "record has failed. Key:${record.key()} | partition:${record.partition()} | Offset:${record.offset()}"
                             )
+                            service.sendToDlq(record, "invalid payload")
                         }
                     } catch (e: Exception) {
-                        deadLetterHandler(record, e)
+                        when(isRetryable(e)){
+                            true -> {
+                                    service.sendToRetry(record, e)
+                            }
+                            false -> {
+                                service.sendToDlq(record,e.toString())
+                            }
+                        }
                     }
                 }
-                // Commit the batch: map of TopicPartition -> next offset (last offset + 1)
-                val offsets = records.groupBy { TopicPartition(it.topic(), it.partition()) }
-                    .mapValues { (_, rs) -> OffsetAndMetadata(rs.maxOf { it.offset() } + 1) }
-                consumer.commitSync(offsets)
+                val offsetMap = records.groupBy { TopicPartition(it.topic(), it.partition()) }
+                    .mapValues { (_, recordsInPartition) ->
+                        val maxOffset = recordsInPartition.maxOf { it.offset() }
+                        OffsetAndMetadata(maxOffset + 1)
+                    }
+                consumer.commitSync(offsetMap)
             }
         } catch (e: WakeupException) {
             log.error("Consumer shutdown requested", e)
@@ -145,11 +150,8 @@ class SimpleConsumer(
     internal fun isRetryable(e: Exception): Boolean {
         return when (e) {
             is SocketTimeoutException -> true
+            is org.apache.kafka.common.errors.TimeoutException -> true
             else -> false
         }
-    }
-
-    internal fun sendToDeadLetterQueue(record: ConsumerRecord<String, String>, reason: Throwable) {
-        deadLetterHandler(record, reason)
     }
 }

@@ -23,13 +23,15 @@ Prerequisites: Docker Desktop running, JDK 24 (`sdk default java 24.0.2-oracle` 
    docker compose up -d
    ```
 
-2. Create and verify the topic (run inside the broker container, where `localhost:9092` resolves to the broker):
+2. Create and verify the topics (run inside the broker container, where `localhost:9092` resolves to the broker):
    ```bash
-   docker compose exec kafka kafka-topics --bootstrap-server localhost:9092 \
-     --create --if-not-exists --topic finance-events --partitions 1 --replication-factor 1
+    ./scripts/create-topics.sh
+
 
    docker compose exec kafka kafka-topics --bootstrap-server localhost:9092 --list
    # finance-events
+   # finance-events-retries
+   # finance-events-dlq
    ```
 
 3. Run the tests:

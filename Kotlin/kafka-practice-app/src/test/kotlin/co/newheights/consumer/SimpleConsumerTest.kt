@@ -1,6 +1,10 @@
 package co.newheights.consumer
 
 import co.newheights.captureLogs
+import co.newheights.config.ConfigLoader
+import co.newheights.config.consumerConfig
+import co.newheights.config.producerConfig
+import co.newheights.config.requireString
 import co.newheights.generator.JsonGenerator
 import co.newheights.messages
 import co.newheights.service.ConsumedMessageService
@@ -19,15 +23,28 @@ import java.time.Duration
 import java.util.Properties
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class RecordingService: ConsumedMessageService(){
+open class RecordingService: ConsumedMessageService(){
     val recordsSentToService = mutableListOf<ConsumerRecord<String, String>>()
+    val recordsSentToRetries = mutableListOf<ConsumerRecord<String,String>>()
+    val recordsSentToDLQ = mutableListOf<ConsumerRecord<String, String>>()
 
     override fun doSomething(record: ConsumerRecord<String, String>){
-        //simple counter for testing
         recordsSentToService+=record
         super.doSomething(record)
+    }
+
+    override fun sendToDlq(record: ConsumerRecord<String, String>, reason: String) {
+        recordsSentToDLQ+=record
+        super.sendToDlq(record, reason)
+    }
+
+    override fun sendToRetry(record: ConsumerRecord<String, String>, reason: Throwable) {
+        recordsSentToRetries+=record
+        super.sendToRetry(record, reason)
     }
 }
 
@@ -41,6 +58,7 @@ class SimpleConsumerTest {
         setProperty("key.deserializer", "org.apache.kafka.common.serialization.StringDeserializer")
         setProperty("value.deserializer", "org.apache.kafka.common.serialization.StringDeserializer")
         setProperty("auto.offset.reset", "latest")
+        setProperty("enable.auto.commit", "true")
         setProperty("idle.polls.max", "2")
         setProperty("retries.backoff.min", "1")
         setProperty("retries.backoff.max", "3")
@@ -280,5 +298,128 @@ class SimpleConsumerTest {
 
 
     }
-}
 
+    @Test
+    fun consumerConfigKeepsOnlyConsumerKeys() {
+        val config = consumerConfig(validConfig())
+        assertEquals(
+            setOf(
+                "bootstrap.servers",
+                "topic.name",
+                "group.id",
+                "key.deserializer",
+                "value.deserializer",
+                "auto.offset.reset",
+                "enable.auto.commit",
+                "idle.polls.max",
+                "retries.max",
+                "retries.backoff.min",
+                "retries.backoff.max"
+            ),
+            config.stringPropertyNames(),
+        )
+        assertFalse(config.containsKey("key.serializer"))
+        assertFalse(config.containsKey("value.serializer"))
+    }
+
+    @Test
+    fun consumerConfigCarriesValuesFromTheSourceProperties() {
+        val config = consumerConfig(validConfig())
+        assertEquals("localhost:9092", config.requireString("bootstrap.servers"))
+        assertEquals("some-topic", config.requireString("topic.name"))
+        assertEquals("some-group", config.requireString("group.id"))
+        assertEquals("latest", config.requireString("auto.offset.reset"))
+        assertTrue(config.requireString("key.deserializer").endsWith("StringDeserializer"))
+        assertTrue(config.requireString("value.deserializer").endsWith("StringDeserializer"))
+    }
+
+    @Test
+    fun consumerConfigRejectsBlankTopic() {
+        val source = validConfig()
+        source.apply { setProperty("topic.name", "   ") }
+        val result = assertFailsWith<IllegalArgumentException> { consumerConfig(source) }
+        assertTrue(result.message!!.contains("topic.name"))
+    }
+
+    @Test
+    fun producerConfigRejectsMissingSerializer() {
+        val source = validConfig()
+        source.apply { remove("key.serializer") }
+        val result = assertFailsWith<IllegalArgumentException> { producerConfig(source) }
+        assertTrue(result.message!!.contains("key.serializer"))
+    }
+
+    @Test
+    fun configLoaderThrowsForMissingResource() {
+        assertFailsWith<IllegalStateException> { ConfigLoader.load("does-not-exist.properties") }
+    }
+
+    @Test
+    fun configLoaderReturnsFreshCopyEachCall() {
+        val first = ConfigLoader.load()
+        first.setProperty("topic.name", "changed")
+        val second = ConfigLoader.load()
+        assertEquals("finance-events", second.requireString("topic.name"))
+    }
+    @Test
+    fun `runPollLoop retries on transient failure and succeeds`() {
+        val sleeperCalls = mutableListOf<Duration>()
+        var attempts = 0
+        val service = object : ConsumedMessageService() {
+            override fun doSomething(record: ConsumerRecord<String, String>) {
+                attempts++
+                if (attempts == 1) throw org.apache.kafka.common.errors.TimeoutException("transient failure")
+            }
+        }
+        val rec = ConsumerRecord("some-topic", 0, 0L, "key1", JsonGenerator().generateData(1).first().toString())
+        val mockConsumer = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
+        mockConsumer.queueRecords(rec)
+        val consumer = SimpleConsumer(validConfig(), { mockConsumer }, validator, service,
+            sleeper = { sleeperCalls.add(it) }
+        )
+        consumer.runPollLoop()
+        assertEquals(2, attempts)
+        assertEquals(1, sleeperCalls.size)
+        assertTrue(mockConsumer.closed())
+    }
+
+    @Test
+    fun `non-retryable failure routes to service-sendToDlq once`() {
+        var attempts = 0
+        val service = object : RecordingService() {
+            override fun doSomething(record: ConsumerRecord<String, String>) {
+                attempts++
+                throw IllegalArgumentException("permanent bad data")
+            }
+        }
+        val rec = ConsumerRecord("some-topic", 0, 0L, "key1", JsonGenerator().generateData(1).first().toString())
+        val mockConsumer = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
+        mockConsumer.queueRecords(rec)
+        val consumer = SimpleConsumer(validConfig(), { mockConsumer }, validator, service, sleeper = { })
+        consumer.runPollLoop()
+        assertEquals(1, attempts)
+        assertEquals(1, service.recordsSentToDLQ.size)
+        assertTrue(mockConsumer.closed())
+    }
+
+    @Test
+    fun `exhausted retries route to service-sendToRetries`() {
+        var attempts = 0
+        val service = object : RecordingService() {
+            override fun doSomething(record: ConsumerRecord<String, String>) {
+                attempts++
+                throw org.apache.kafka.common.errors.TimeoutException("always fails")
+            }
+        }
+        val rec = ConsumerRecord("some-topic", 0, 0L, "key1", JsonGenerator().generateData(1).first().toString())
+        val mockConsumer = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
+        mockConsumer.queueRecords(rec)
+        val consumer = SimpleConsumer(validConfig(), { mockConsumer }, validator, service,
+            sleeper = { }
+        )
+        consumer.runPollLoop()
+        assertEquals(3, attempts)
+        assertEquals(1, service.recordsSentToRetries.size)
+        assertTrue(mockConsumer.closed())
+    }
+}
