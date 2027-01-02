@@ -22,13 +22,19 @@ fun Properties.requireString(key: String): String {
     return value
 }
 
-private val CONSUMER_KEYS = listOf(
+private val CONSUMER_CLIENT_KEYS = listOf(
     "bootstrap.servers",
-    "topic.name",
     "group.id",
     "key.deserializer",
     "value.deserializer",
     "auto.offset.reset",
+    "enable.auto.commit",
+)
+
+private val PRODUCER_CLIENT_KEYS = listOf(
+    "bootstrap.servers",
+    "key.serializer",
+    "value.serializer",
 )
 
 private val PRODUCER_KEYS = listOf(
@@ -40,7 +46,6 @@ private val PRODUCER_KEYS = listOf(
 
 private val REQUIRED_CONSUMER_KEYS = listOf(
     "bootstrap.servers",
-    "topic.name",
     "group.id",
     "key.deserializer",
     "value.deserializer",
@@ -54,8 +59,14 @@ private val REQUIRED_PRODUCER_KEYS = listOf(
 )
 
 fun consumerConfig(source: Properties = ConfigLoader.load()): Properties {
-    val config = filterKeys(source, CONSUMER_KEYS)
+    val config = filterKeys(source, CONSUMER_CLIENT_KEYS)
     REQUIRED_CONSUMER_KEYS.forEach(config::requireString)
+    return config
+}
+
+fun producerClientConfig(source: Properties = ConfigLoader.load()): Properties {
+    val config = filterKeys(source, PRODUCER_CLIENT_KEYS)
+    listOf("bootstrap.servers", "key.serializer", "value.serializer").forEach(config::requireString)
     return config
 }
 

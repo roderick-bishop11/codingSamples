@@ -21,6 +21,9 @@ fun main() {
     }
 
     log.info("producer has finished. Beginning to consume from $topicName with $consumerGroup consumer group")
-    SimpleConsumer().runConsumer()
+    SimpleConsumer(config).use { consumer ->
+        consumer.runPollLoop()
+        consumer.runRetryPollLoop()
+    }
     log.info("Consumer has finished.")
 }

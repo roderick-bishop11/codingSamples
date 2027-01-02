@@ -18,6 +18,9 @@ repositories {
 
 dependencies {
     testImplementation(kotlin("test"))
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testImplementation("org.testcontainers:junit-jupiter:1.21.4")
+    testImplementation("org.testcontainers:kafka:1.21.4")
     implementation("org.apache.kafka:kafka-clients:3.9.0")
     implementation("com.fasterxml.jackson.core:jackson-databind:2.17.2")
     implementation("ch.qos.logback:logback-classic:1.5.18")

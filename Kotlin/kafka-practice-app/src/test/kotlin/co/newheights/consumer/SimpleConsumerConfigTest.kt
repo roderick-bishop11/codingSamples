@@ -19,6 +19,9 @@ class SimpleConsumerConfigTest {
         setProperty("key.deserializer", "org.apache.kafka.common.serialization.StringDeserializer")
         setProperty("value.deserializer", "org.apache.kafka.common.serialization.StringDeserializer")
         setProperty("auto.offset.reset", "latest")
+        setProperty("enable.auto.commit", "false")
+        setProperty("idle.polls.max", "5")
+        setProperty("retries.max", "3")
         setProperty("key.serializer", "org.apache.kafka.common.serialization.StringSerializer")
         setProperty("value.serializer", "org.apache.kafka.common.serialization.StringSerializer")
     }
@@ -30,16 +33,19 @@ class SimpleConsumerConfigTest {
         assertEquals(
             setOf(
                 "bootstrap.servers",
-                "topic.name",
                 "group.id",
                 "key.deserializer",
                 "value.deserializer",
                 "auto.offset.reset",
+                "enable.auto.commit",
             ),
             config.stringPropertyNames(),
         )
         assertFalse(config.containsKey("key.serializer"))
         assertFalse(config.containsKey("value.serializer"))
+        assertFalse(config.containsKey("topic.name"))
+        assertFalse(config.containsKey("idle.polls.max"))
+        assertFalse(config.containsKey("retries.max"))
     }
 
     @Test
@@ -47,7 +53,6 @@ class SimpleConsumerConfigTest {
         val config = consumerConfig(fixture())
 
         assertEquals("broker:9092", config.requireString("bootstrap.servers"))
-        assertEquals("some-topic", config.requireString("topic.name"))
         assertEquals("some-group", config.requireString("group.id"))
         assertEquals("latest", config.requireString("auto.offset.reset"))
         assertTrue(config.requireString("key.deserializer").endsWith("StringDeserializer"))
@@ -70,5 +75,7 @@ class SimpleConsumerConfigTest {
 
         assertTrue(config.requireString("bootstrap.servers").isNotBlank())
         assertTrue(config.requireString("topic.name").isNotBlank())
+        assertTrue(config.requireString("topic.retries.name").isNotBlank())
+        assertTrue(config.requireString("topic.dlq.name").isNotBlank())
     }
 }
