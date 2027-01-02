@@ -3,6 +3,7 @@ package co.newheights.consumer
 import co.newheights.captureLogs
 import co.newheights.generator.JsonGenerator
 import co.newheights.messages
+import co.newheights.service.ConsumedMessageService
 import co.newheights.validation.FinanceEventValidator
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
@@ -20,6 +21,16 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+class RecordingService: ConsumedMessageService(){
+    val recordsSentToService = mutableListOf<ConsumerRecord<String, String>>()
+
+    override fun doSomething(record: ConsumerRecord<String, String>){
+        //simple counter for testing
+        recordsSentToService+=record
+        super.doSomething(record)
+    }
+}
+
 class SimpleConsumerTest {
 
     private val validator = FinanceEventValidator()
@@ -30,7 +41,7 @@ class SimpleConsumerTest {
         setProperty("key.deserializer", "org.apache.kafka.common.serialization.StringDeserializer")
         setProperty("value.deserializer", "org.apache.kafka.common.serialization.StringDeserializer")
         setProperty("auto.offset.reset", "latest")
-        setProperty("idle-polls.max", "2")
+        setProperty("idle.polls.max", "2")
     }
 
     private fun mockConsumer() = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
@@ -50,6 +61,7 @@ class SimpleConsumerTest {
             )
 
         }
+
 
 
     /**
@@ -178,16 +190,17 @@ class SimpleConsumerTest {
         assertEquals(4, messages.count { it.startsWith("Received message:") })
     }
 
+    /*
+        validates that poll loop is drained, and all messages were seen.
+     */
     @Test
     fun pollLoopHappyPath(){
-        //given
         val data = JsonGenerator().generateData(10)
         val records = toConsumerRecordsList(data)
+        val service = RecordingService()
         val mockConsumer = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
         mockConsumer.queueRecords(*records.toTypedArray())
-        val consumer = SimpleConsumer(validConfig(), {mockConsumer}, validator)
-
-        //when
+        val consumer = SimpleConsumer(validConfig(), {mockConsumer}, validator, service)
 
         val logs = captureLogs(SimpleConsumer::class.java.name) {
             consumer.runPollLoop()
@@ -197,17 +210,59 @@ class SimpleConsumerTest {
         assertEquals(setOf("some-topic"), mockConsumer.subscription())
         assertEquals(Duration.ofMillis(1000), mockConsumer.lastPollTimeout())
         assertTrue(mockConsumer.closed())
-
         assertTrue(
             messages.any(){it.contains("this record is valid and has been sent to the service.")}
         )
+        assertEquals(service.recordsSentToService.size, 10)
 
-        //assert the last offset was correctly sent.
+    }
+
+    @Test
+    fun `skips invalid finance-events while processing valid records`(){
+
+        //given... a consumer, some valid & invalid mixes
+        val data = JsonGenerator().generateData(3)
+        (data[0] as ObjectNode).remove("id")
+        val records = toConsumerRecordsList(data)
+        val mockConsumer = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
+        mockConsumer.queueRecords(*records.toTypedArray())
+        val service = RecordingService()
+        val simpleConsumer = SimpleConsumer(validConfig(), {mockConsumer}, validator, service)
+
+        simpleConsumer.runPollLoop()
+        assertEquals(service.recordsSentToService.size, 2)
+        assertTrue(mockConsumer.closed())
+    }
+
+    @Test
+    fun `WakeupException closes consumer without failing`() {
+        val mockConsumer = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
+        val simpleConsumer = SimpleConsumer(validConfig(), {mockConsumer})
+        mockConsumer.schedulePollTask { mockConsumer.wakeup()}
+
+           val logs = captureLogs(SimpleConsumer::class.java.name) {simpleConsumer.runPollLoop()}
+
+
+        val messages = logs.messages()
+        assertTrue{
+            messages.any(){message -> message.contains("something")}
+        }
+        assertTrue(mockConsumer.closed())
+    }
+
+    @Test
+    fun `poll failure still closes consumer`() {
+        val mockConsumer = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
+        mockConsumer.setPollException(KafkaException("Poll failed"))
+        val simpleConsumer = SimpleConsumer(validConfig(), {mockConsumer})
+        assertThrows<KafkaException>{
+            simpleConsumer.runPollLoop()
+        }
+        assertTrue(mockConsumer.closed())
     }
 
     @Test
     fun isRetryable(){
-        //given
        val mockConsumer = MockConsumer<String, String>(OffsetResetStrategy.EARLIEST)
         val consumer = SimpleConsumer(validConfig(), {mockConsumer}, validator)
         val exceptions = mapOf(SocketTimeoutException("socket timeout") to true, IOException("something blew up") to false)

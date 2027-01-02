@@ -162,6 +162,7 @@ class SimpleConsumer(
      * Then commit the original offset so the group moves past it.
      */
     internal fun sendToDeadLetterQueue(record: ConsumerRecord<String, String>, reason: Throwable) {
+
         TODO("Tomorrow: produce the record + failure metadata to the DLQ topic")
     }
 }
